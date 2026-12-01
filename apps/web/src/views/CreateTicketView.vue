@@ -492,8 +492,8 @@ onMounted(() => {
 .page {
   min-height: 100vh;
   padding: 32px 16px;
-  background: var(--od-bg, #f8f9ff);
-  color: var(--od-text, #0b1c30);
+  background: var(--surface-2);
+  color: var(--surface-2);
   font-family: 'Inter', Arial, sans-serif;
 }
 
@@ -501,14 +501,14 @@ onMounted(() => {
   max-width: 800px;
   margin: auto;
   padding: 32px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.05);
 }
 
 .back-link {
-  color: #4f46e5;
+  color: var(--brand-text);
   text-decoration: none;
   font-weight: 600;
   display: inline-block;
@@ -525,13 +525,13 @@ h1 {
 }
 
 .description {
-  color: #64748b;
+  color: var(--text-muted);
   margin-bottom: 12px;
   line-height: 1.5;
 }
 
 .required-info {
-  color: #475569;
+  color: var(--text-muted);
   font-size: 14px;
   margin-bottom: 24px;
 }
@@ -561,26 +561,26 @@ textarea {
   width: 100%;
   box-sizing: border-box;
   padding: 10px 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border);
   border-radius: 6px;
   font: inherit;
-  background: #fff;
-  color: #0b1c30;
+  background: var(--surface);
+  color: var(--text);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
-  border-color: #4f46e5;
+  border-color: var(--brand);
 }
 
 input[aria-invalid="true"],
 select[aria-invalid="true"],
 textarea[aria-invalid="true"] {
-  border: 2px solid #b91c1c;
+  border: 2px solid var(--danger-text);
 }
 
 textarea {
@@ -588,19 +588,19 @@ textarea {
 }
 
 .error-text {
-  color: #b91c1c;
+  color: var(--danger-text);
   font-size: 12px;
   margin-top: 2px;
   line-height: 1.4;
 }
 
 .error-box {
-  background: #fef2f2;
-  color: #991b1b;
+  background: var(--danger-bg);
+  color: var(--danger-text);
   padding: 16px;
   border-radius: 6px;
   margin-bottom: 20px;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--danger-border);
 }
 
 .error-box p {
@@ -609,7 +609,7 @@ textarea {
 
 .loading-message {
   padding: 12px 0;
-  color: #475569;
+  color: var(--text-muted);
 }
 
 .actions {
@@ -635,32 +635,32 @@ textarea {
 
 .btn:focus-visible,
 .back-link:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--brand);
   outline-offset: 3px;
 }
 
 .btn-primary {
-  background: #4f46e5;
+  background: var(--brand);
   color: #fff;
 }
 
 .btn-primary:hover {
-  background: #4338ca;
+  background: var(--brand-hover);
 }
 
 .btn-primary:disabled {
-  background: #a5b4fc;
+  background: var(--brand-border);
   cursor: not-allowed;
 }
 
 .btn-secondary {
-  background: #fff;
-  color: #1e293b;
-  border-color: #cbd5e1;
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
 }
 
 .btn-secondary:hover {
-  background: #f8fafc;
+  background: var(--surface-2);
 }
 
 .btn[aria-disabled="true"] {
@@ -674,19 +674,19 @@ textarea {
 }
 
 .success-card h1 {
-  color: #047857;
+  color: var(--success-text);
   margin-bottom: 12px;
 }
 
 .success-card p {
-  color: #475569;
+  color: var(--text-muted);
   line-height: 1.5;
 }
 
 .ticket-id {
   font-size: 32px;
   font-weight: 700;
-  color: #4f46e5;
+  color: var(--brand-text);
   margin: 20px 0;
   font-family: 'JetBrains Mono', monospace;
 }
@@ -698,9 +698,9 @@ textarea {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success-text);
   padding: 10px 14px;
   border-radius: 6px;
   margin-bottom: 20px;
@@ -715,7 +715,7 @@ textarea {
 .chip-remove {
   background: transparent;
   border: none;
-  color: #166534;
+  color: var(--success-text);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -725,7 +725,7 @@ textarea {
 }
 
 .chip-remove:focus-visible {
-  outline: 2px solid #166534;
+  outline: 2px solid var(--success-text);
   outline-offset: 2px;
 }
 
@@ -736,8 +736,8 @@ textarea {
 
 /* Estilos específicos para la tarjeta de IA */
 .ai-suggestion-card {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
   padding: 16px;
   border-radius: 8px;
   margin-bottom: 24px;

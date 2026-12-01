@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import router from '../index'
 import { useSessionStore } from '@/stores/session'
 
-const employee = { id: 1, name: 'Demo', email: 'e@x.com', roles: ['Employee'], permissions: ['tickets:read:own'] }
+const employee = { id: 1, name: 'Demo', email: 'e@x.com', roles: ['Employee'], permissions: ['tickets:read'] }
 const admin = { id: 5, name: 'Admin', email: 'a@x.com', roles: ['Administrator'], permissions: ['users:read:list'] }
 
 beforeEach(async () => {
@@ -34,8 +34,8 @@ describe('router guards', () => {
 
   it('empleado en su ruta permitida -> entra', async () => {
     loginAs(employee)
-    await router.push('/tickets')
-    expect(router.currentRoute.value.name).toBe('tickets')
+    await router.push('/my-tickets')
+    expect(router.currentRoute.value.name).toBe('my-tickets')
   })
 
   it('administrador sin permisos de tickets no entra a /tickets', async () => {

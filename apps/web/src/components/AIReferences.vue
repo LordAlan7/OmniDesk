@@ -249,11 +249,11 @@ async function openReference(reference: GroupedReference) {
 }
 
 .reference-card {
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 1rem;
-  background: #f9fafb;
-  color: #1f2937;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .reference-card p {
@@ -261,15 +261,15 @@ async function openReference(reference: GroupedReference) {
 }
 
 .reference-note {
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.85rem;
 }
 
 .reference-card button {
   padding: 0.55rem 0.8rem;
-  border: 1px solid #2563eb;
+  border: 1px solid var(--brand);
   border-radius: 6px;
-  background: #2563eb;
+  background: var(--brand);
   color: white;
   cursor: pointer;
 }
@@ -280,25 +280,25 @@ async function openReference(reference: GroupedReference) {
 }
 
 .reference-error {
-  color: #b91c1c;
+  color: var(--danger-text);
 }
 
 .article-details {
   margin-top: 0.75rem;
   padding: 0.75rem;
-  border-left: 3px solid #2563eb;
-  background: white;
+  border-left: 3px solid var(--brand);
+  background: var(--surface);
   white-space: pre-wrap;
 }
 
 .inventory-source {
   margin-top: 0.75rem;
   padding: 1rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border);
   border-left: 4px solid #0f766e;
   border-radius: 10px;
-  background: #f0fdfa;
-  color: #1f2937;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .inventory-source p {

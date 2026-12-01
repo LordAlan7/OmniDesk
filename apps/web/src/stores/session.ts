@@ -53,18 +53,20 @@ export const useSessionStore = defineStore('session', () => {
     user.value = data.user
   }
 
+  let restoringPromise: Promise<any> | null = null
   /** Al recargar: valida el token guardado con /auth/me (identidad y permisos vigentes). */
   async function restore(): Promise<void> {
     if (restored.value) return
+    if (restoringPromise) return restoringPromise 
     const saved = readStoredToken()
     if (saved) {
       setAccessToken(saved)
       try {
         user.value = await api<SessionUser>('/auth/me')
       } catch (e) {
-        // 401 => sesión inválida: se descarta. Red/servidor caído => no se concede acceso.
-        if (e instanceof ApiError && e.status === 401) clear()
-        else user.value = null
+        // Si el token es inválido (401), o el servidor está caído/saturado (429/500),
+        // limpiamos la sesión para detener el bucle.
+        clear()
       }
     }
     restored.value = true

@@ -44,16 +44,16 @@ const unavailable = computed(
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #f8f9ff;
-  color: #182338;
-  font-family: Arial, sans-serif;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-family);
 }
 
 .card {
   max-width: 600px;
   padding: 32px;
-  background: white;
-  border: 1px solid #dce3ee;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 14px;
 }
 
@@ -69,6 +69,6 @@ p {
 }
 
 a {
-  color: #2457d6;
+  color: var(--brand-text);
 }
 </style>

@@ -376,43 +376,43 @@ function formatDate(dateString: string) {
 </template>
 
 <style scoped>
-.assistant { background: #f7f8ff; border-color: #c7d4f5; }
+.assistant { background: var(--surface-2); border-color: var(--brand-border); }
 .turns { max-height: 480px; overflow-y: auto; margin: 12px 0 16px; padding-right: 4px; }
 .turn { margin-bottom: 14px; }
 .bubble { padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; overflow-wrap: anywhere; }
-.bubble.user { background: #eef2ff; border: 1px solid #d6def0; }
-.bubble.ai { background: white; border: 1px solid #dce3ee; }
-.bubble.ai.error { background: #fff0f0; border-color: #f5c7c7; }
-.bubble strong { display: block; font-size: 12px; color: #5f6b7a; margin-bottom: 4px; }
+.bubble.user { background: var(--brand-soft); border: 1px solid var(--brand-border); }
+.bubble.ai { background: var(--surface); border: 1px solid var(--border); }
+.bubble.ai.error { background: var(--danger-bg); border-color: var(--danger-border); }
+.bubble strong { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
 .bubble p { margin: 0; line-height: 1.5; white-space: pre-wrap; }
 .ai-text { font-family: inherit; }
-.ai-disclaimer { margin-top: 8px; font-size: 12px; color: #92400e; background: #fffbeb; padding: 6px 8px; border-radius: 6px; }
+.ai-disclaimer { margin-top: 8px; font-size: 12px; color: var(--warning-text); background: var(--warning-bg); padding: 6px 8px; border-radius: 6px; }
 .refs { margin-top: 8px; }
-.refs summary { cursor: pointer; font-size: 13px; color: #2457d6; }
-.refs ul { padding-left: 20px; margin: 6px 0 0; font-size: 13px; color: #464555; }
+.refs summary { cursor: pointer; font-size: 13px; color: var(--brand-text); }
+.refs ul { padding-left: 20px; margin: 6px 0 0; font-size: 13px; color: var(--text); }
 
 .review-actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
 .review-actions button { padding: 8px 14px; font-size: 14px; }
-.review-actions button.danger { border-color: #a52121; background: #a52121; color: white; }
+.review-actions button.danger { border-color: var(--danger-text); background: var(--danger-text); color: white; }
 
 .apply-actions { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
 .apply-actions button { padding: 8px 14px; font-size: 14px; }
 
-.apply-form { margin-top: 12px; padding: 12px; border: 1px solid #d6def0; border-radius: 8px; background: #fbfcff; }
-.apply-form h3 { margin: 0 0 4px; font-size: 15px; color: #182338; }
+.apply-form { margin-top: 12px; padding: 12px; border: 1px solid var(--brand-border); border-radius: 8px; background: var(--surface-2); }
+.apply-form h3 { margin: 0 0 4px; font-size: 15px; color: var(--text); }
 .apply-form label { display: block; margin-top: 10px; font-size: 13px; font-weight: 600; }
-.apply-form textarea { width: 100%; border: 1px solid #b7c3d4; border-radius: 8px; padding: 8px 10px; font: inherit; resize: vertical; margin-top: 4px; }
+.apply-form textarea { width: 100%; border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 10px; font: inherit; resize: vertical; margin-top: 4px; }
 .apply-buttons { margin-top: 12px; display: flex; gap: 8px; }
 .apply-buttons button { padding: 8px 14px; font-size: 14px; }
 
 form { display: grid; gap: 8px; max-width: 100%; margin-top: 12px; }
 label { font-weight: 600; }
-textarea { width: 100%; border: 1px solid #b7c3d4; border-radius: 8px; padding: 11px 14px; font: inherit; resize: vertical; }
-.counter { font-size: 12px; color: #5f6b7a; text-align: right; }
-button { border: 1px solid #2457d6; background: #2457d6; color: white; padding: 11px 14px; border-radius: 8px; font: inherit; cursor: pointer; }
-button.secondary { background: white; color: #2457d6; }
+textarea { width: 100%; border: 1px solid var(--border-strong); border-radius: 8px; padding: 11px 14px; font: inherit; resize: vertical; }
+.counter { font-size: 12px; color: var(--text-muted); text-align: right; }
+button { border: 1px solid var(--brand); background: var(--brand); color: white; padding: 11px 14px; border-radius: 8px; font: inherit; cursor: pointer; }
+button.secondary { background: var(--surface); color: var(--brand-text); }
 button:disabled { opacity: 0.5; cursor: default; }
-.error { background: #fff0f0; color: #a52121; padding: 10px; border-radius: 6px; }
-.hint { color: #5f6b7a; font-size: 13px; line-height: 1.5; }
-button:focus-visible, textarea:focus-visible { outline: 2px solid #2457d6; outline-offset: 3px; }
+.error { background: var(--danger-bg); color: var(--danger-text); padding: 10px; border-radius: 6px; }
+.hint { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+button:focus-visible, textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 </style>

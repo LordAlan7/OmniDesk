@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSessionStore } from '@/stores/session'
 import {
   computed,
   onMounted,
@@ -99,22 +100,22 @@ function discardUsers() {
 }
 
 async function checkAccess(): Promise<boolean> {
-  const user = await refreshSession()
-
+  // Solo refresca si NO hay usuario (para validar token expirado)
+  // Si ya hay usuario, solo revisa permisos.
+  const session = useSessionStore()
+  const user = session.user || (await refreshSession())
+  
   if (disposed) return false
-
   if (!user) {
     discardUsers()
     await router.replace('/login')
     return false
   }
-
   if (!hasPermission('users:read:list')) {
     discardUsers()
     await router.replace('/access-denied')
     return false
   }
-
   return true
 }
 
@@ -512,9 +513,9 @@ onUnmounted(() => {
 .users-page {
   min-height: 100vh;
   padding: 32px;
-  background: #f8f9ff;
-  color: #182338;
-  font-family: Arial, sans-serif;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-family);
 }
 
 .page-header {
@@ -535,7 +536,7 @@ onUnmounted(() => {
 }
 
 .brand {
-  color: #2457d6;
+  color: var(--brand-text);
   font-size: 24px;
   font-weight: 700;
 }
@@ -545,7 +546,7 @@ h1 {
 }
 
 .page-header p {
-  color: #5f6b7a;
+  color: var(--text-muted);
   line-height: 1.5;
 }
 
@@ -553,8 +554,8 @@ h1 {
   max-width: 1200px;
   margin: auto;
   padding: 24px;
-  background: white;
-  border: 1px solid #dce3ee;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 14px;
 }
 
@@ -589,15 +590,15 @@ button,
 input,
 select {
   width: 100%;
-  border: 1px solid #b7c3d4;
-  background: white;
-  color: #182338;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
 }
 
 button,
 .create-link {
-  border: 1px solid #2457d6;
-  background: #2457d6;
+  border: 1px solid var(--brand);
+  background: var(--brand);
   color: white;
   cursor: pointer;
 }
@@ -611,9 +612,9 @@ button,
 
 .edit-link,
 button.secondary {
-  border: 1px solid #2457d6;
-  background: white;
-  color: #2457d6;
+  border: 1px solid var(--brand);
+  background: var(--surface);
+  color: var(--brand-text);
 }
 
 button:disabled {
@@ -625,7 +626,7 @@ input:focus,
 select:focus,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #2457d6;
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -642,12 +643,12 @@ table {
 th,
 td {
   padding: 16px 12px;
-  border-bottom: 1px solid #e4e9f1;
+  border-bottom: 1px solid var(--border);
 }
 
 th {
-  color: #5f6b7a;
-  background: #f8f9ff;
+  color: var(--text-muted);
+  background: var(--surface-2);
 }
 
 .badge {
@@ -660,13 +661,13 @@ th {
 
 .active,
 .success {
-  color: #17663a;
-  background: #e7f6ed;
+  color: var(--success-text);
+  background: var(--success-bg);
 }
 
 .inactive {
-  color: #646b75;
-  background: #edf0f4;
+  color: var(--text-muted);
+  background: var(--surface-2);
 }
 
 .pagination {
@@ -676,7 +677,7 @@ th {
   align-items: center;
   gap: 16px;
   margin-top: 24px;
-  color: #5f6b7a;
+  color: var(--text-muted);
 }
 
 .pagination-buttons {
@@ -692,8 +693,8 @@ th {
 }
 
 .error {
-  color: #a52121;
-  background: #fff0f0;
+  color: var(--danger-text);
+  background: var(--danger-bg);
 }
 
 @media (max-width: 600px) {

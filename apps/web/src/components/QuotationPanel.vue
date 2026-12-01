@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { ApiError } from '@/services/api'
@@ -651,18 +650,18 @@ onMounted(loadQuotations)
   display: grid;
   gap: 5px;
   text-align: left;
-  background: white;
-  color: #182338;
-  border: 1px solid #dce3ee;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
 }
-.quotation-option.active { border-color: #2457d6; background: #f0f4ff; }
+.quotation-option.active { border-color: var(--brand); background: var(--surface-2); }
 .quotation-option span, .quotation-option small { font-size: 12px; }
 .quotation-detail { min-width: 0; }
 .status {
   padding: 6px 10px;
   border-radius: 20px;
-  background: #edf1fb;
-  color: #2457d6;
+  background: var(--brand-soft);
+  color: var(--brand-text);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -672,37 +671,37 @@ onMounted(loadQuotations)
 .item-editor {
   padding: 16px;
   margin-bottom: 12px;
-  border: 1px solid #e4e9f1;
+  border: 1px solid var(--border);
   border-radius: 8px;
 }
 .item-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .items-table { overflow-x: auto; margin: 16px 0; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
-th, td { padding: 10px 8px; border-bottom: 1px solid #e4e9f1; vertical-align: top; }
+th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 td small { display: block; margin-top: 4px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .review-actions, .review-history {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #e4e9f1;
+  border-top: 1px solid var(--border);
 }
 .review-history ol { padding-left: 20px; }
 .review-history li { padding: 10px 0; }
 .notice {
   margin: 16px 0;
   padding: 14px;
-  border: 1px solid #e4e9f1;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #f8f9ff;
+  background: var(--surface-2);
 }
 .notice p { margin-bottom: 0; }
 .observations { white-space: pre-wrap; }
 .error, .success { padding: 12px; border-radius: 8px; }
-.error { background: #fff0f0; color: #a52121; }
-.success { background: #e7f6ed; color: #17663a; }
-.hint { color: #5f6b7a; font-size: 13px; line-height: 1.5; }
-.danger { background: #a52121; border-color: #a52121; color: white; }
-button.danger.secondary { background: white; color: #a52121; }
+.error { background: var(--danger-bg); color: var(--danger-text); }
+.success { background: var(--success-bg); color: var(--success-text); }
+.hint { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.danger { background: var(--danger-text); border-color: var(--danger-text); color: white; }
+button.danger.secondary { background: var(--surface); color: var(--danger-text); }
 @media (max-width: 700px) {
   .quotation-layout { grid-template-columns: 1fr; }
   .panel-header, .detail-header { align-items: flex-start; flex-direction: column; }

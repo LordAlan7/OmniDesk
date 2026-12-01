@@ -403,20 +403,20 @@ watch(
   max-width: 600px;
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #e4e9f1;
+  border-top: 1px solid var(--border);
 }
 .actions { display: flex; gap: 8px; }
-.secondary { background: white; color: #2457d6; }
+.secondary { background: var(--surface); color: var(--brand-text); }
 .overdue {
   margin-left: 8px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #fff0f0;
-  color: #a52121;
+  background: var(--danger-bg);
+  color: var(--danger-text);
   font-size: 12px;
   font-weight: 700;
 }
-.error { padding: 8px 12px; background: #fff0f0; color: #a52121; }
-.hint { color: #5f6b7a; font-size: 13px; line-height: 1.5; }
-.reopen-form { background: #fff8e6; padding: 16px; border-radius: 8px; border: 1px solid #fde68a; }
+.error { padding: 8px 12px; background: var(--danger-bg); color: var(--danger-text); }
+.hint { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.reopen-form { background: var(--warning-bg); padding: 16px; border-radius: 8px; border: 1px solid var(--warning-border); }
 </style>

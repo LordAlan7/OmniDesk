@@ -172,38 +172,38 @@ onMounted(() => { void loadTickets() })
 </template>
 
 <style scoped>
-.tickets-page { min-height: 100vh; padding: 32px; background: #f8f9ff; color: #182338; font-family: Arial, sans-serif; }
+.tickets-page { min-height: 100vh; padding: 32px; background: var(--surface-2); color: var(--text); font-family: var(--font-family); }
 .tickets-page, .tickets-page * { box-sizing: border-box; }
 .page-header, .card { max-width: 1200px; margin: 0 auto 24px; }
 .page-header { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
-.brand { color: #2457d6; font-size: 24px; font-weight: 700; }
-header p { color: #5f6b7a; line-height: 1.5; }
-.card { padding: 24px; border: 1px solid #dce3ee; border-radius: 14px; background: white; }
+.brand { color: var(--brand-text); font-size: 24px; font-weight: 700; }
+header p { color: var(--text-muted); line-height: 1.5; }
+.card { padding: 24px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
 .filters, footer, .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .filters { margin-bottom: 24px; }
 footer { justify-content: space-between; margin-top: 24px; }
 select, button { min-height: 44px; padding: 10px 14px; border-radius: 8px; font: inherit; }
-select { border: 1px solid #b7c3d4; background: white; }
-button, .create-link, .mobile-detail-button { border: 1px solid #2457d6; background: #2457d6; color: white; cursor: pointer; border-radius: 8px; }
+select { border: 1px solid var(--border-strong); background: var(--surface); }
+button, .create-link, .mobile-detail-button { border: 1px solid var(--brand); background: var(--brand); color: white; cursor: pointer; border-radius: 8px; }
 .create-link { padding: 11px 14px; text-decoration: none; }
 button:disabled { opacity: .5; cursor: default; }
-a { color: #2457d6; }
+a { color: var(--brand-text); }
 .create-link, .mobile-detail-button { color: white; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
-th, td { padding: 16px 12px; border-bottom: 1px solid #e4e9f1; }
-th { background: #f8f9ff; color: #5f6b7a; }
-.overdue { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #fff0f0; color: #a52121; font-size: 12px; font-weight: 700; }
-.error { padding: 16px; background: #fff0f0; color: #a52121; }
-button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #2457d6; outline-offset: 3px; }
+th, td { padding: 16px 12px; border-bottom: 1px solid var(--border); }
+th { background: var(--surface-2); color: var(--text-muted); }
+.overdue { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--danger-bg); color: var(--danger-text); font-size: 12px; font-weight: 700; }
+.error { padding: 16px; background: var(--danger-bg); color: var(--danger-text); }
+button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 .mobile-tickets { display: none; }
-.ticket-status { display: inline-block; padding: 6px 10px; border-radius: 20px; background: #edf1fb; color: #2457d6; font-size: 12px; font-weight: 700; }
+.ticket-status { display: inline-block; padding: 6px 10px; border-radius: 20px; background: var(--brand-soft); color: var(--brand-text); font-size: 12px; font-weight: 700; }
 @media (max-width: 768px) {
   .tickets-page { padding: 16px; }
   .card { padding: 18px; }
   .table-wrap { display: none; }
   .mobile-tickets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .mobile-ticket-card { min-width: 0; padding: 18px; border: 1px solid #dce3ee; border-radius: 12px; background: white; }
+  .mobile-ticket-card { min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
   .mobile-ticket-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
   .mobile-ticket-card h2 { font-size: 18px; margin: 12px 0; overflow-wrap: anywhere; }
   .mobile-ticket-card p { overflow-wrap: anywhere; }

@@ -206,13 +206,13 @@ onMounted(load)
 label { display: grid; gap: 4px; font-size: 14px; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
-th, td { padding: 10px 8px; border-bottom: 1px solid #e4e9f1; vertical-align: top; }
+th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 .actions { display: flex; gap: 8px; }
-.secondary { background: white; color: #2457d6; }
-.hint { color: #5f6b7a; font-size: 13px; }
-.badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #edf1fb; color: #2457d6; }
-.badge.approved { background: #edf8f0; color: #1b6b36; }
-.badge.rejected, .badge.revoked, .badge.invalidated { background: #fff0f0; color: #a52121; }
-.error, .error-text { color: #a52121; }
-.error { padding: 12px; background: #fff0f0; }
+.secondary { background: var(--surface); color: var(--brand-text); }
+.hint { color: var(--text-muted); font-size: 13px; }
+.badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--brand-soft); color: var(--brand-text); }
+.badge.approved { background: var(--success-bg); color: var(--success-text); }
+.badge.rejected, .badge.revoked, .badge.invalidated { background: var(--danger-bg); color: var(--danger-text); }
+.error, .error-text { color: var(--danger-text); }
+.error { padding: 12px; background: var(--danger-bg); }
 </style>

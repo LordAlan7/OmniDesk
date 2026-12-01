@@ -332,25 +332,25 @@ watch(
 
 <style scoped>
 .vehicle-panel h2 { margin-top: 0; }
-.vehicle-panel h3 { margin: 16px 0 8px; font-size: 15px; color: #464555; }
+.vehicle-panel h3 { margin: 16px 0 8px; font-size: 15px; color: var(--text); }
 .linked { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 12px 0; }
-.linked dt { font-size: 12px; color: #5f6b7a; }
+.linked dt { font-size: 12px; color: var(--text-muted); }
 .linked dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
-.hint { color: #5f6b7a; font-size: 13px; line-height: 1.5; }
+.hint { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.actions button { padding: 9px 14px; border: 1px solid #2457d6; border-radius: 8px; background: #2457d6; color: white; font: inherit; cursor: pointer; }
-.actions button.secondary { background: white; color: #2457d6; }
+.actions button { padding: 9px 14px; border: 1px solid var(--brand); border-radius: 8px; background: var(--brand); color: white; font: inherit; cursor: pointer; }
+.actions button.secondary { background: var(--surface); color: var(--brand-text); }
 .actions button:disabled { opacity: 0.5; cursor: default; }
-.actions button:focus-visible { outline: 2px solid #2457d6; outline-offset: 3px; }
-.block { margin-top: 16px; padding-top: 4px; border-top: 1px solid #e4e9f1; }
-.error { padding: 12px; border-radius: 8px; background: #fff0f0; color: #a52121; overflow-wrap: anywhere; }
+.actions button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.block { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--border); }
+.error { padding: 12px; border-radius: 8px; background: var(--danger-bg); color: var(--danger-text); overflow-wrap: anywhere; }
 .products { list-style: none; margin: 0; padding: 0; }
-.products li { display: grid; grid-template-columns: 140px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e4e9f1; }
+.products li { display: grid; grid-template-columns: 140px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .sku { font-family: monospace; font-weight: 600; overflow-wrap: anywhere; }
 .name { overflow-wrap: anywhere; }
-.level { padding: 3px 10px; border-radius: 20px; background: #edf1fb; color: #2457d6; font-size: 13px; }
-.level[data-level='LOW'] { background: #fffbeb; color: #92400e; }
-.level[data-level='OUT'] { background: #fff0f0; color: #a52121; }
+.level { padding: 3px 10px; border-radius: 20px; background: var(--brand-soft); color: var(--brand-text); font-size: 13px; }
+.level[data-level='LOW'] { background: var(--warning-bg); color: var(--warning-text); }
+.level[data-level='OUT'] { background: var(--danger-bg); color: var(--danger-text); }
 @media (max-width: 600px) {
   .products li { grid-template-columns: 1fr; gap: 4px; }
   .actions button { width: 100%; min-height: 44px; }

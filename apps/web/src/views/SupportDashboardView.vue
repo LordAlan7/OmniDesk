@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -920,14 +919,14 @@ onMounted(() => {
 
 .panel-header h1 {
   margin: 0 0 8px;
-  color: #1e293b;
+  color: var(--text);
 }
 
 .panel-header p,
 .section-description,
 .update-date,
 .message {
-  color: #64748b;
+  color: var(--text-muted);
   line-height: 1.5;
 }
 
@@ -935,7 +934,7 @@ onMounted(() => {
   padding: 12px 20px;
   border: none;
   border-radius: 8px;
-  background: #2563eb;
+  background: var(--brand);
   color: white;
   font-weight: 600;
   cursor: pointer;
@@ -947,7 +946,7 @@ onMounted(() => {
 }
 
 .refresh-button:focus-visible {
-  outline: 3px solid #1e40af;
+  outline: 3px solid var(--brand);
   outline-offset: 3px;
 }
 
@@ -964,9 +963,9 @@ onMounted(() => {
 .metric-card,
 .section {
   padding: 22px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: white;
+  background: var(--surface);
 }
 
 .metric-card {
@@ -976,13 +975,13 @@ onMounted(() => {
 }
 
 .metric-card span {
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 14px;
 }
 
 .metric-card strong {
   font-size: 30px;
-  color: #1e293b;
+  color: var(--text);
 }
 
 .section {
@@ -992,7 +991,7 @@ onMounted(() => {
 .section h2 {
   margin: 0 0 18px;
   font-size: 20px;
-  color: #1e293b;
+  color: var(--text);
 }
 
 .chart-row {
@@ -1010,27 +1009,27 @@ onMounted(() => {
 .chart-bar {
   height: 12px;
   border-radius: 20px;
-  background: #e2e8f0;
+  background: var(--border);
   overflow: hidden;
 }
 
 .chart-fill {
   height: 100%;
-  background: #2563eb;
+  background: var(--brand);
   border-radius: 20px;
 }
 
 .detail-row {
   padding: 12px 0;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
 }
 
 .error-message {
   padding: 14px;
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--danger-border);
   border-radius: 8px;
-  color: #991b1b;
-  background: #fef2f2;
+  color: var(--danger-text);
+  background: var(--danger-bg);
 }
 
 .report-filters {
@@ -1056,7 +1055,7 @@ onMounted(() => {
   min-width: 0;
   box-sizing: border-box;
   padding: 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border);
   border-radius: 8px;
   font: inherit;
 }
@@ -1065,7 +1064,7 @@ onMounted(() => {
 .report-filters select:focus-visible,
 .report-filter-actions button:focus-visible,
 .report-pagination button:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -1080,9 +1079,9 @@ onMounted(() => {
 .report-filter-actions button,
 .report-pagination button {
   padding: 10px 14px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: white;
+  background: var(--surface);
   cursor: pointer;
 }
 
@@ -1111,16 +1110,16 @@ onMounted(() => {
 .report-table th,
 .report-table td {
   padding: 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
   text-align: left;
 }
 
 .report-table th {
-  background: #f8fafc;
+  background: var(--surface-2);
 }
 
 .report-table a {
-  color: #2563eb;
+  color: var(--brand-text);
 }
 
 .report-pagination {

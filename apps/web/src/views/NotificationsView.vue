@@ -188,9 +188,9 @@ onMounted(() => {
 .notifications-page {
   min-height: 100vh;
   padding: 32px;
-  background: #f8f9ff;
-  color: #182338;
-  font-family: Arial, sans-serif;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-family);
   max-width: 800px;
   margin: 0 auto;
 }
@@ -199,11 +199,11 @@ header { margin-bottom: 24px; }
 
 h1 { margin: 0 0 8px; font-size: 24px; }
 
-.hint { color: #5f6b7a; margin: 0 0 16px; }
+.hint { color: var(--text-muted); margin: 0 0 16px; }
 
 .btn-mark-all {
   padding: 8px 16px;
-  background: #2457d6;
+  background: var(--brand);
   color: white;
   border: 0;
   border-radius: 8px;
@@ -219,11 +219,11 @@ h1 { margin: 0 0 8px; font-size: 24px; }
   margin-bottom: 16px;
 }
 
-.error { background: #fff0f0; color: #a52121; }
+.error { background: var(--danger-bg); color: var(--danger-text); }
 
-.success { background: #e7f6ed; color: #17663a; }
+.success { background: var(--success-bg); color: var(--success-text); }
 
-.empty { color: #5f6b7a; padding: 24px; text-align: center; }
+.empty { color: var(--text-muted); padding: 24px; text-align: center; }
 
 .notifications-list {
   list-style: none;
@@ -239,15 +239,15 @@ h1 { margin: 0 0 8px; font-size: 24px; }
   align-items: center;
   gap: 12px;
   padding: 0;
-  background: white;
-  border: 1px solid #dce3ee;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
 }
 
 .notification-item.unread {
-  border-left: 3px solid #2457d6;
-  background: #f0f7ff;
+  border-left: 3px solid var(--brand);
+  background: var(--brand-soft);
 }
 
 .notification-button {
@@ -264,13 +264,13 @@ h1 { margin: 0 0 8px; font-size: 24px; }
   color: inherit;
 }
 
-.notification-button:hover { background: #f8f9ff; }
+.notification-button:hover { background: var(--surface-2); }
 
 .dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #2457d6;
+  background: var(--brand);
   flex-shrink: 0;
 }
 
@@ -283,7 +283,7 @@ h1 { margin: 0 0 8px; font-size: 24px; }
 .notification-item.unread .message { font-weight: 600; }
 
 .date {
-  color: #5f6b7a;
+  color: var(--text-muted);
   font-size: 12px;
   white-space: nowrap;
   flex-shrink: 0;
@@ -292,9 +292,9 @@ h1 { margin: 0 0 8px; font-size: 24px; }
 .btn-mark-read {
   padding: 8px 12px;
   margin-right: 12px;
-  background: white;
-  color: #2457d6;
-  border: 1px solid #2457d6;
+  background: var(--surface);
+  color: var(--brand-text);
+  border: 1px solid var(--brand);
   border-radius: 6px;
   cursor: pointer;
   font-size: 13px;
@@ -310,16 +310,16 @@ footer {
   align-items: center;
   gap: 12px;
   margin-top: 24px;
-  color: #5f6b7a;
+  color: var(--text-muted);
 }
 
 .pagination { display: flex; gap: 8px; }
 
 .pagination button {
   padding: 8px 14px;
-  background: white;
-  color: #2457d6;
-  border: 1px solid #2457d6;
+  background: var(--surface);
+  color: var(--brand-text);
+  border: 1px solid var(--brand);
   border-radius: 6px;
   cursor: pointer;
   font: inherit;

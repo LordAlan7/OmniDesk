@@ -113,11 +113,11 @@ const notices = computed(() => props.transparency?.notices ?? [])
 .ai-transparency {
   margin-top: 1rem;
   padding: 1rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border);
   border-left: 4px solid #64748b;
   border-radius: 10px;
-  background: #f8fafc;
-  color: #1e293b;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .ai-transparency[data-status='supported'] {
@@ -150,6 +150,6 @@ const notices = computed(() => props.transparency?.notices ?? [])
 }
 
 .ai-notices li {
-  color: #92400e;
+  color: var(--warning-text);
 }
 </style>
