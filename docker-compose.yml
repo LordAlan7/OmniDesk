@@ -118,9 +118,11 @@ services:
     environment:
       PORT: 3001
       DATABASE_URL: postgresql://inventory_app:${INVENTORY_DB_PASSWORD:-inventory_local_pw}@inventory-db:5432/inventory
+      # Prisma la exige (en Neon apunta a la conexión directa); en Postgres local es la misma.
+      DIRECT_URL: postgresql://inventory_app:${INVENTORY_DB_PASSWORD:-inventory_local_pw}@inventory-db:5432/inventory
       JWT_SECRET: ${INVENTORY_JWT_SECRET:-solo-demo-local-cambiar-en-produccion-inventario}
       CORS_ORIGINS: http://localhost:8080
-      SUPERADMIN_EMAIL: ${INVENTORY_ADMIN_EMAIL:-superadmin@inventario.local}
+      SUPERADMIN_EMAIL: ${INVENTORY_ADMIN_EMAIL:-superadmin@example.com}
       SUPERADMIN_PASSWORD: ${INVENTORY_ADMIN_PASSWORD:-Demo-Inventario-2026!}
       # La credencial que usa OmniDesk; el seed de Inventario crea el dispositivo support-backend con ella.
       SUPPORT_DEVICE_CREDENTIAL: ${SUPPORT_DEVICE_CREDENTIAL:-solo-demo-local-credencial-support-backend}
