@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import {
   computed,
@@ -685,15 +684,15 @@ watch(
   max-width: 1200px;
   margin: 0 auto;
   padding: 28px 20px;
-  color: #182338;
+  color: var(--text);
   font-family: 'Inter', Arial, sans-serif;
 }
 
 .panel {
   padding: 24px;
   margin-bottom: 20px;
-  background: #fff;
-  border: 1px solid #dce3ee;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 14px;
 }
 
@@ -703,12 +702,12 @@ watch(
 }
 
 .subtitle {
-  color: #475569;
+  color: var(--text-muted);
   line-height: 1.5;
 }
 
 .back-link {
-  color: #2457d6;
+  color: var(--brand-text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -728,7 +727,7 @@ watch(
 .consulted-date {
   margin-top: 16px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .filters {
@@ -762,11 +761,11 @@ select {
   width: 100%;
   box-sizing: border-box;
   padding: 10px 12px;
-  border: 1px solid #b7c3d4;
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   font: inherit;
-  color: #182338;
-  background: #fff;
+  color: var(--text);
+  background: var(--surface);
 }
 
 .btn {
@@ -783,22 +782,22 @@ select {
 }
 
 .btn-primary {
-  background: #2457d6;
+  background: var(--brand);
   color: #fff;
 }
 
 .btn-primary:hover {
-  background: #1946b2;
+  background: var(--brand-hover);
 }
 
 .btn-secondary {
-  background: #fff;
-  color: #2457d6;
-  border-color: #b7c3d4;
+  background: var(--surface);
+  color: var(--brand-text);
+  border-color: var(--border-strong);
 }
 
 .btn-secondary:hover {
-  background: #f1f5f9;
+  background: var(--surface-2);
 }
 
 button:disabled {
@@ -811,9 +810,9 @@ button:disabled {
 }
 
 .error-panel {
-  border-color: #fecaca;
-  color: #991b1b;
-  background: #fff7f7;
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+  background: var(--danger-bg);
 }
 
 .empty-state {
@@ -822,7 +821,7 @@ button:disabled {
 }
 
 .empty-state p {
-  color: #64748b;
+  color: var(--text-muted);
   line-height: 1.5;
 }
 
@@ -844,21 +843,21 @@ table {
 }
 
 th {
-  color: #334155;
+  color: var(--text);
   font-size: 13px;
   font-weight: 700;
-  background: #f8fafc;
+  background: var(--surface-2);
 }
 
 td,
 th {
   padding: 16px 14px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
 
 tbody tr:hover {
-  background: #f8fafc;
+  background: var(--surface-2);
 }
 
 .ticket-cell {
@@ -866,14 +865,14 @@ tbody tr:hover {
 }
 
 .ticket-link {
-  color: #2457d6;
+  color: var(--brand-text);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .description-cell {
   min-width: 200px;
-  color: #475569;
+  color: var(--text-muted);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -894,8 +893,8 @@ tbody tr:hover {
 }
 
 .status-open {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--brand-soft);
+  color: var(--brand-text);
 }
 
 .status-assigned {
@@ -904,23 +903,23 @@ tbody tr:hover {
 }
 
 .status-progress {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--warning-bg);
+  color: var(--warning-text);
 }
 
 .status-resolved {
-  background: #d1fae5;
-  color: #065f46;
+  background: var(--success-bg);
+  color: var(--success-text);
 }
 
 .status-closed {
-  background: #e2e8f0;
-  color: #334155;
+  background: var(--border);
+  color: var(--text);
 }
 
 .status-default {
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .pagination {
@@ -954,12 +953,12 @@ tbody tr:hover {
 .ticket-number {
   font-size: 14px;
   font-weight: 700;
-  color: #2457d6;
+  color: var(--brand-text);
 }
 
 .detail-section {
   padding: 20px 0;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border);
 }
 
 .detail-section h3 {
@@ -973,7 +972,7 @@ tbody tr:hover {
 }
 
 .detail-grid dt {
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 13px;
   margin-bottom: 6px;
 }
@@ -991,7 +990,7 @@ tbody tr:hover {
 }
 
 .closed-date {
-  color: #475569;
+  color: var(--text-muted);
 }
 
 .timeline {
@@ -1000,7 +999,7 @@ tbody tr:hover {
 
 .timeline-item {
   padding: 8px 0 18px 12px;
-  border-left: 2px solid #cbd5e1;
+  border-left: 2px solid var(--border);
 }
 
 .timeline-action {
@@ -1009,16 +1008,16 @@ tbody tr:hover {
 }
 
 .timeline-date {
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 13px;
 }
 
 .empty-description {
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 :focus-visible {
-  outline: 3px solid #2457d6;
+  outline: 3px solid var(--brand);
   outline-offset: 3px;
 }
 
@@ -1083,9 +1082,9 @@ tbody tr:hover {
   .mobile-ticket-card {
     min-width: 0;
     padding: 18px;
-    border: 1px solid #dce3ee;
+    border: 1px solid var(--border);
     border-radius: 12px;
-    background: #ffffff;
+    background: var(--surface);
   }
 
   .mobile-card-header {
@@ -1104,7 +1103,7 @@ tbody tr:hover {
   }
 
   .mobile-description {
-    color: #475569;
+    color: var(--text-muted);
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
@@ -1114,12 +1113,12 @@ tbody tr:hover {
     gap: 12px;
     margin: 16px 0;
     padding-top: 14px;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--border);
   }
 
   .mobile-ticket-info dt {
     font-size: 12px;
-    color: #64748b;
+    color: var(--text-muted);
     margin-bottom: 4px;
   }
 

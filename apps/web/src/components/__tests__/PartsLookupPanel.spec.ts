@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import PartsLookupPanel from '../PartsLookupPanel.vue'
 import { ApiError } from '@/api/http'
@@ -88,6 +88,10 @@ async function mountPanel(props: InstanceType<typeof PartsLookupPanel>['$props']
 }
 
 describe('PartsLookupPanel (paso 11)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
   it('carga el catálogo al montar sin moto y muestra las filas', async () => {
     mocked.products.mockResolvedValue({
       data: [product as never],
@@ -103,7 +107,7 @@ describe('PartsLookupPanel (paso 11)', () => {
   })
 
   it('muestra el estado vacío cuando no hay resultados', async () => {
-    mocked.products.mockResolvedValue({ data: [], meta: { total: 0 } })
+    mocked.products.mockResolvedValue({ data: [], meta: { page: 1, limit: 20, total: 0 } })
     mocked.models.mockResolvedValue([])
 
     const wrapper = await mountPanel()
@@ -133,7 +137,7 @@ describe('PartsLookupPanel (paso 11)', () => {
   })
 
   it('resuelve un VIN, muestra el error claro si no existe y limpia al volver al catálogo', async () => {
-    mocked.products.mockResolvedValue({ data: [], meta: { total: 0 } })
+    mocked.products.mockResolvedValue({ data: [], meta: { page: 1, limit: 20, total: 0 } })
     mocked.models.mockResolvedValue([])
     mocked.vehicle.mockRejectedValue(notFound)
 
@@ -149,7 +153,7 @@ describe('PartsLookupPanel (paso 11)', () => {
   })
 
   it('rechaza VIN inválido antes de consultar el servicio', async () => {
-    mocked.products.mockResolvedValue({ data: [], meta: { total: 0 } })
+    mocked.products.mockResolvedValue({ data: [], meta: { page: 1, limit: 20, total: 0 } })
     mocked.models.mockResolvedValue([])
 
     const wrapper = await mountPanel()

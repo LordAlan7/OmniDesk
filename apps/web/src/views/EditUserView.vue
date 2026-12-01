@@ -282,22 +282,22 @@ onMounted(loadUser)
 .page {
   min-height: 100vh;
   padding: 32px 16px;
-  background: #f8f9ff;
-  color: #182338;
-  font-family: Arial, sans-serif;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-family);
 }
 
 .card {
   max-width: 650px;
   margin: auto;
   padding: 28px;
-  background: white;
-  border: 1px solid #dce3ee;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 14px;
 }
 
 a {
-  color: #2457d6;
+  color: var(--brand-text);
 }
 
 h1 {
@@ -324,7 +324,7 @@ legend {
 input:not([type='checkbox']) {
   width: 100%;
   padding: 12px;
-  border: 1px solid #b7c3d4;
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   font: inherit;
 }
@@ -332,19 +332,19 @@ input:not([type='checkbox']) {
 input:focus,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #2457d6;
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
 .field-error {
   min-height: 18px;
-  color: #a52121;
+  color: var(--danger-text);
   font-size: 14px;
   margin-bottom: 8px;
 }
 
 fieldset.roles {
-  border: 1px solid #dce3ee;
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 16px;
   margin-top: 8px;
@@ -367,7 +367,7 @@ fieldset.roles {
 
 button {
   padding: 12px 20px;
-  background: #2457d6;
+  background: var(--brand);
   color: white;
   border: 0;
   border-radius: 8px;
@@ -388,12 +388,12 @@ button:disabled {
 }
 
 .error {
-  background: #fff0f0;
-  color: #a52121;
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
 
 .success {
-  background: #e7f6ed;
-  color: #17663a;
+  background: var(--success-bg);
+  color: var(--success-text);
 }
 </style>

@@ -1,9 +1,9 @@
-
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { useSessionStore } from '@/stores/session'
+import AppIcon from '@/components/AppIcon.vue'
 
 const session = useSessionStore()
 const router = useRouter()
@@ -88,192 +88,198 @@ async function onSubmit() {
 
 <template>
   <main class="login-page">
-    <section class="login-card">
-      <div class="brand">OmniDesk</div>
+    <div class="login-wrap">
+      <div class="brand-block">
+        <span class="brand-icon"><AppIcon name="headset" :size="24" :stroke="1.7" /></span>
+        <h1>Iniciar sesión</h1>
+        <p class="description">OmniDesk</p>
+      </div>
 
-      <h1>Iniciar sesión</h1>
-
-      <p class="description">
-        Inicia sesión con tu cuenta. El acceso depende de tus permisos.
-      </p>
-
-      <p
-        v-if="expired"
-        class="info"
-        data-testid="login-expired"
-      >
-        Tu sesión terminó. Inicia sesión de nuevo.
-      </p>
-
-      <form
-        novalidate
-        :aria-busy="loading"
-        @submit.prevent="onSubmit"
-      >
-        <label for="email">Correo electrónico</label>
-
-        <input
-          id="email"
-          v-model="email"
-          type="email"
-          autocomplete="username"
-          placeholder="correo@empresa.com"
-          data-testid="login-email"
-          :disabled="loading"
-          :aria-invalid="!!fieldErrors.email"
-          required
-        />
-
-        <p
-          v-if="fieldErrors.email"
-          class="error"
-          data-testid="login-email-error"
-        >
-          {{ fieldErrors.email }}
+      <section class="login-card">
+        <p v-if="expired" class="alert info" data-testid="login-expired">
+          <AppIcon name="alert" :size="16" />
+          <span>Tu sesión terminó. Inicia sesión de nuevo.</span>
         </p>
 
-        <label for="password">Contraseña</label>
-
-        <input
-          id="password"
-          v-model="password"
-          type="password"
-          autocomplete="current-password"
-          data-testid="login-password"
-          :disabled="loading"
-          :aria-invalid="!!fieldErrors.password"
-          required
-        />
-
-        <p
-          v-if="fieldErrors.password"
-          class="error"
-          data-testid="login-password-error"
-        >
-          {{ fieldErrors.password }}
+        <p v-if="errorMessage" class="alert danger" role="alert" data-testid="login-error">
+          <AppIcon name="alert" :size="16" />
+          <span>{{ errorMessage }}</span>
         </p>
 
-        <p
-          v-if="errorMessage"
-          class="error"
-          role="alert"
-          data-testid="login-error"
-        >
-          {{ errorMessage }}
-        </p>
+        <form novalidate :aria-busy="loading" @submit.prevent="onSubmit">
+          <div class="field">
+            <label for="email">Correo electrónico</label>
+            <input
+              id="email"
+              v-model="email"
+              type="email"
+              autocomplete="username"
+              placeholder="correo@empresa.com"
+              data-testid="login-email"
+              :disabled="loading"
+              :aria-invalid="!!fieldErrors.email"
+              required
+            />
+            <p v-if="fieldErrors.email" class="error" data-testid="login-email-error">
+              {{ fieldErrors.email }}
+            </p>
+          </div>
 
-        <button
-          type="submit"
-          :disabled="loading"
-          data-testid="login-submit"
-        >
-          {{ loading ? 'Iniciando sesión…' : 'Iniciar sesión' }}
-        </button>
-      </form>
-    </section>
+          <div class="field">
+            <label for="password">Contraseña</label>
+            <input
+              id="password"
+              v-model="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Tu contraseña"
+              data-testid="login-password"
+              :disabled="loading"
+              :aria-invalid="!!fieldErrors.password"
+              required
+            />
+            <p v-if="fieldErrors.password" class="error" data-testid="login-password-error">
+              {{ fieldErrors.password }}
+            </p>
+          </div>
+
+          <button type="submit" :disabled="loading" data-testid="login-submit">
+            {{ loading ? 'Iniciando sesión…' : 'Entrar' }}
+          </button>
+        </form>
+      </section>
+    </div>
   </main>
 </template>
 
 <style scoped>
 .login-page {
   min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: #f8f9ff;
-  color: #182338;
-  font-family: Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--app-bg);
+  color: var(--text);
 }
-
-.login-card {
+.login-wrap {
   width: 100%;
-  max-width: 420px;
-  padding: 32px;
-  background: white;
-  border: 1px solid #dce3ee;
-  border-radius: 16px;
-  box-shadow: 0 12px 40px rgb(24 35 56 / 8%);
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
-
-.brand {
-  color: #2457d6;
-  font-size: 26px;
-  font-weight: 700;
-  margin-bottom: 24px;
+.brand-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
 }
-
+.brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: #fff;
+}
 h1 {
-  font-size: 23px;
-  margin: 0 0 12px;
+  margin: 0;
+  font-size: 1.5rem;
 }
-
 .description {
-  color: #5f6b7a;
-  line-height: 1.5;
-  margin-bottom: 24px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
-
+.login-card {
+  padding: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
 form {
   display: grid;
-  gap: 12px;
+  gap: 16px;
 }
-
+.field {
+  display: grid;
+  gap: 6px;
+}
 label {
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
-
 input {
   width: 100%;
-  padding: 12px;
-  border: 1px solid #b7c3d4;
-  border-radius: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
+  font-size: 0.875rem;
 }
-
 input:focus {
-  outline: 2px solid #2457d6;
-  outline-offset: 2px;
+  outline: 2px solid var(--brand);
+  outline-offset: 0;
+  border-color: var(--brand);
 }
-
+input[aria-invalid='true'] {
+  border-color: var(--danger-text);
+}
+.error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--danger-text);
+}
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+}
+.alert.danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+.alert.info {
+  background: var(--brand-soft);
+  border-color: var(--brand-border);
+  color: var(--brand-text);
+}
 button {
-  margin-top: 12px;
-  padding: 13px;
+  height: 36px;
+  margin-top: 4px;
   border: 0;
-  border-radius: 8px;
-  background: #2457d6;
-  color: white;
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: #fff;
   font: inherit;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
 }
-
+button:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
 button:disabled {
-  opacity: 0.65;
-  cursor: wait;
+  opacity: 0.6;
+  cursor: not-allowed;
 }
-
-.error {
-  color: #a52121;
-  background: #fff0f0;
-  padding: 12px;
-  border-radius: 8px;
-  overflow-wrap: anywhere;
-  margin: 0;
-}
-
-.info {
-  color: #2457a7;
-  background: #edf4ff;
-  padding: 12px;
-  border-radius: 8px;
-  line-height: 1.5;
-}
-
-.info {
-  color: #2457a7;
-  background: #edf4ff;
-  padding: 12px;
-  border-radius: 8px;
-  line-height: 1.5;
+button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 </style>

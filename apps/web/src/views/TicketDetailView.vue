@@ -1241,54 +1241,54 @@ watch(
 </template>
 
 <style scoped>
-.detail-page { min-height: 100vh; padding: 32px; background: #f8f9ff; color: #182338; font-family: Arial, sans-serif; }
+.detail-page { min-height: 100vh; padding: 32px; background: var(--surface-2); color: var(--text); font-family: var(--font-family); }
 .container { max-width: 1000px; margin: auto; }
 header { margin: 28px 0; }
-.brand, a { color: #2457d6; }
+.brand, a { color: var(--brand-text); }
 .brand { font-weight: 700; }
 h1 { overflow-wrap: anywhere; }
-.card { padding: 24px; margin-bottom: 20px; border: 1px solid #dce3ee; border-radius: 14px; background: white; }
+.card { padding: 24px; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
 h2 { margin-top: 0; }
-h3 { margin-top: 16px; font-size: 15px; color: #464555; }
+h3 { margin-top: 16px; font-size: 15px; color: var(--text); }
 .description { white-space: pre-wrap; overflow-wrap: anywhere; }
 .responsible { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
-.badge { display: inline-block; padding: 5px 10px; border-radius: 20px; background: #edf1fb; color: #2457d6; }
-.badge.overdue { background: #fff0f0; color: #a52121; }
+.badge { display: inline-block; padding: 5px 10px; border-radius: 20px; background: var(--brand-soft); color: var(--brand-text); }
+.badge.overdue { background: var(--danger-bg); color: var(--danger-text); }
 form { display: grid; gap: 12px; max-width: 600px; margin-top: 18px; }
 label { font-weight: 600; }
 input, select, textarea, button { padding: 11px 14px; border-radius: 8px; font: inherit; }
-input, select, textarea { width: 100%; border: 1px solid #b7c3d4; background: white; color: #182338; }
+input, select, textarea { width: 100%; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); }
 textarea { resize: vertical; }
-button { border: 1px solid #2457d6; background: #2457d6; color: white; cursor: pointer; }
-button.secondary { background: white; color: #2457d6; }
+button { border: 1px solid var(--brand); background: var(--brand); color: white; cursor: pointer; }
+button.secondary { background: var(--surface); color: var(--brand-text); }
 button:disabled { opacity: 0.5; cursor: default; }
 .error, .success { padding: 14px; border-radius: 8px; overflow-wrap: anywhere; }
-.error { background: #fff0f0; color: #a52121; }
-.success { background: #e7f6ed; color: #17663a; }
-.hint { color: #5f6b7a; font-size: 13px; line-height: 1.5; }
+.error { background: var(--danger-bg); color: var(--danger-text); }
+.success { background: var(--success-bg); color: var(--success-text); }
+.hint { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
 ol { padding-left: 24px; }
-li { padding: 12px 0; border-bottom: 1px solid #e4e9f1; }
-li p { color: #5f6b7a; overflow-wrap: anywhere; }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid #2457d6; outline-offset: 3px; }
+li { padding: 12px 0; border-bottom: 1px solid var(--border); }
+li p { color: var(--text-muted); overflow-wrap: anywhere; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 .investigations-list { list-style: none; padding-left: 0; }
-.investigations-list li { padding: 12px; background: #f8f9ff; border-radius: 8px; margin-bottom: 8px; border: 1px solid #e4e9f1; }
-.closure { background: #f0f7ff; border-color: #c7d4f5; }
-.resolution-review { padding: 16px; background: white; border-radius: 8px; border: 1px solid #e4e9f1; margin-bottom: 16px; }
+.investigations-list li { padding: 12px; background: var(--surface-2); border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--border); }
+.closure { background: var(--brand-soft); border-color: var(--brand-border); }
+.resolution-review { padding: 16px; background: var(--surface); border-radius: 8px; border: 1px solid var(--border); margin-bottom: 16px; }
 @media (max-width: 600px) { .detail-page { padding: 16px; } .card { padding: 18px; } }
-.upload-area { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; padding: 16px; border: 1px dashed #b7c3d4; border-radius: 8px; }
-.file-label { background: #2457d6; color: white; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
-.file-label:hover { background: #1e4ad6; }
+.upload-area { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; padding: 16px; border: 1px dashed var(--border-strong); border-radius: 8px; }
+.file-label { background: var(--brand); color: white; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.file-label:hover { background: var(--brand); }
 #file-input { display: none; }
-.file-name { color: #182338; font-weight: 600; overflow-wrap: anywhere; }
+.file-name { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 .attachments-list { display: flex; flex-direction: column; gap: 12px; }
-.attachment-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid #e4e9f1; border-radius: 8px; gap: 12px; }
+.attachment-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 8px; gap: 12px; }
 .attachment-info { flex: 1; min-width: 0; }
 .attachment-info strong { overflow-wrap: anywhere; }
 .attachment-actions { display: flex; gap: 8px; flex-shrink: 0; }
 .attachment-actions button { padding: 6px 12px; font-size: 13px; }
-.field-error { color: #a52121; font-weight: 700; }
-textarea[aria-invalid="true"] { border: 2px solid #b91c1c; }
-.previous-resolution-note { padding: 12px; border-left: 4px solid #d97706; background: #fffbeb; }
+.field-error { color: var(--danger-text); font-weight: 700; }
+textarea[aria-invalid="true"] { border: 2px solid var(--danger-text); }
+.previous-resolution-note { padding: 12px; border-left: 4px solid #d97706; background: var(--warning-bg); }
 .technician-actions p { line-height: 1.5; }
 @media (max-width: 600px) { .technician-actions button { min-height: 44px; width: 100%; } }
 </style>

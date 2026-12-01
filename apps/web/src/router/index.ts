@@ -1,4 +1,3 @@
-
 import {
   createRouter,
   createWebHistory,
@@ -197,6 +196,12 @@ const router = createRouter({
       },
     },
     {
+      path: '/settings',
+      name: 'settings',
+      component: () =>
+        import('@/views/SettingsView.vue'),
+    },
+    {
       path: '/access-denied',
       name: 'access-denied',
       component: () =>
@@ -223,81 +228,39 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const session = useSessionStore()
 
-  // Recuperar la sesión.
-  await session.restore()
-
-  // Rutas públicas.
+  // 1. Si la ruta es pública (login, access-denied), no hacer restore.
   if (to.meta.public) {
-    if (
-      session.isAuthenticated &&
-      to.name === 'login'
-    ) {
-      return { name: 'dashboard' }
-    }
-
     return true
   }
 
-  // Usuario sin sesión.
+  // 2. Si no hay sesión, intentar recuperar UNA vez.
+  if (!session.isAuthenticated) {
+    await session.restore()
+  }
+
+  // 3. Si después de restaurar sigue sin sesión, redirigir al login.
   if (!session.isAuthenticated) {
     return {
       name: 'login',
-      query: {
-        redirect: to.fullPath,
-      },
+      query: { redirect: to.fullPath },
     }
   }
 
-  // Proteger el acceso mediante /admin/users.
-  // Los guards del destino no aplican automáticamente
-  // los permisos declarados en la ruta que redirige.
-
-  // Rutas que aceptan cualquiera de los
-  // permisos declarados.
-  if (
-    to.meta.permissions &&
-    !session.can(...to.meta.permissions)
-  ) {
+  // 4. Aplicar guardias de permisos.
+  if (to.meta.permissions && !session.can(...to.meta.permissions)) {
     return { name: 'forbidden' }
   }
 
-  // Rutas que requieren todos los permisos.
-  if (
-    to.meta.allPermissions &&
-    !to.meta.allPermissions.every(
-      permission => session.can(permission),
-    )
-  ) {
+  if (to.meta.allPermissions && !to.meta.allPermissions.every(p => session.can(p))) {
     return { name: 'forbidden' }
   }
 
-  // NFR-006: área operativa de tickets.
-  //
-  // Service Advisor y Manager pueden acceder
-  // mediante tickets:read:all.
-  //
-  // Technician puede entrar para consultar
-  // sus tickets y asignaciones.
-  //
-  // Employee y Administrator sin otro rol
-  // operativo utilizan Mis tickets.
   if (to.meta.ticketWorkspace) {
-    const hasGeneralAccess =
-      session.can('tickets:read:all')
+    const hasGeneralAccess = session.can('tickets:read:all')
+    const isTechnician = session.user?.roles.includes('Technician') === true
+    const hasTechnicianAccess = isTechnician && session.can('tickets:read')
 
-    const isTechnician =
-      session.user?.roles.includes(
-        'Technician',
-      ) === true
-
-    const hasTechnicianAccess =
-      isTechnician &&
-      session.can('tickets:read')
-
-    if (
-      !hasGeneralAccess &&
-      !hasTechnicianAccess
-    ) {
+    if (!hasGeneralAccess && !hasTechnicianAccess) {
       return { name: 'forbidden' }
     }
   }

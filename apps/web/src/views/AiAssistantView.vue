@@ -14,5 +14,5 @@ import AssistantPanel from '@/components/AssistantPanel.vue'
 </template>
 
 <style scoped>
-.hint { color: #5f6b7a; font-size: 14px; }
+.hint { color: var(--text-muted); font-size: 14px; }
 </style>

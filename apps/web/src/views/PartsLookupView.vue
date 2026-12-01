@@ -20,8 +20,8 @@ import PartsLookupPanel from '../components/PartsLookupPanel.vue'
 .page {
   min-height: 100vh;
   padding: 32px 16px;
-  background: var(--od-bg, #f8f9ff);
-  color: var(--od-text, #0b1c30);
+  background: var(--surface-2);
+  color: var(--surface-2);
   font-family: 'Inter', Arial, sans-serif;
 }
 
@@ -29,14 +29,14 @@ import PartsLookupPanel from '../components/PartsLookupPanel.vue'
   max-width: 900px;
   margin: auto;
   padding: 32px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.05);
 }
 
 .back-link {
-  color: #4f46e5;
+  color: var(--brand-text);
   text-decoration: none;
   font-weight: 600;
   display: inline-block;
@@ -47,7 +47,7 @@ import PartsLookupPanel from '../components/PartsLookupPanel.vue'
 
 h1 { margin: 0 0 8px; font-size: 24px; }
 
-.description { color: #64748b; margin-bottom: 24px; line-height: 1.5; }
+.description { color: var(--text-muted); margin-bottom: 24px; line-height: 1.5; }
 
 @media (max-width: 768px) {
   .card { padding: 20px; }

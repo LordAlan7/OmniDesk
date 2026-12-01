@@ -1,14 +1,250 @@
-:root { font-family: system-ui, sans-serif; color: #1f2937; }
-body { margin: 0; background: #f3f4f6; }
-.topbar { display: flex; gap: 1rem; align-items: center; padding: .75rem 1.5rem; background: #111827; color: #fff; }
-.topbar a { color: #d1d5db; text-decoration: none; }
-.topbar a.router-link-active { color: #fff; font-weight: 600; }
-.topbar .spacer { flex: 1; }
-main { max-width: 56rem; margin: 2rem auto; padding: 0 1rem; }
-.card { background: #fff; border-radius: .5rem; padding: 1.5rem; box-shadow: 0 1px 3px rgb(0 0 0 / .1); }
-label { display: block; margin-top: 1rem; font-weight: 600; }
-input { width: 100%; padding: .5rem; margin-top: .25rem; box-sizing: border-box; }
-button { padding: .5rem 1rem; cursor: pointer; }
-button[disabled] { opacity: .6; cursor: progress; }
-.error { color: #b91c1c; margin-top: .5rem; }
-.info { color: #92400e; margin-top: .5rem; }
+/* OmniDesk · sistema de diseño
+   Replica el dashboard de referencia (azul sobrio, grises fríos, grafito en oscuro).
+   Todo el color de la app sale de estas variables: no usar hex sueltos en las vistas. */
+
+:root {
+  /* Marca */
+  --brand-0: #eff4fe;
+  --brand-1: #dfe9fc;
+  --brand-2: #bfd3f9;
+  --brand-3: #9bb9f5;
+  --brand-4: #789ff0;
+  --brand-5: #5c8aea;
+  --brand-6: #3f70e0;
+  --brand-7: #3059c2;
+  --brand-8: #2848a0;
+  --brand-9: #1f387d;
+
+  /* Grises fríos (modo claro) */
+  --gray-0: #f6f7f9;
+  --gray-1: #eef0f3;
+  --gray-2: #e6e9ed;
+  --gray-3: #dee2e7;
+  --gray-4: #d2d7de;
+  --gray-5: #a3abb7;
+  --gray-6: #6c7482;
+  --gray-7: #5b6370;
+  --gray-8: #3d4350;
+  --gray-9: #262b35;
+
+  /* Grafito (modo oscuro) */
+  --dark-0: #d5d9e0;
+  --dark-1: #b4bac5;
+  --dark-2: #8e96a3;
+  --dark-3: #6b7380;
+  --dark-4: #2e343e;
+  --dark-5: #242a32;
+  --dark-6: #1b1f26;
+  --dark-7: #14171c;
+  --dark-8: #0f1115;
+
+  --font-family: 'IBM Plex Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  /* Semánticos (claro) */
+  --app-bg: #f4f5f7;
+  --app-hover: rgba(16, 24, 40, 0.035);
+  --chrome: #ffffff; /* header y sidebar */
+  --surface: #ffffff; /* tarjetas */
+  --surface-2: var(--gray-0);
+  --border: var(--gray-3);
+  --border-strong: var(--gray-4);
+  --text: #1b1f27;
+  --text-muted: var(--gray-6);
+  --brand: var(--brand-6);
+  --brand-hover: var(--brand-7);
+  --brand-text: var(--brand-7);
+  --brand-soft: rgba(63, 112, 224, 0.1);
+  --brand-border: var(--brand-3);
+
+  --danger-text: #c92a2a;
+  --danger-bg: #fff5f5;
+  --danger-border: #ffc9c9;
+  --success-text: #2b8a3e;
+  --success-bg: #ebfbee;
+  --success-border: #b2f2bb;
+  --warning-text: #d9480f;
+  --warning-bg: #fff4e6;
+  --warning-border: #ffd8a8;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-md: 0 6px 16px -4px rgba(16, 24, 40, 0.14);
+
+  --header-h: 56px;
+  --sidebar-w: 264px;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --app-bg: var(--dark-8);
+  --app-hover: rgba(255, 255, 255, 0.04);
+  --chrome: var(--dark-7);
+  --surface: var(--dark-6);
+  --surface-2: var(--dark-5);
+  --border: var(--dark-4);
+  --border-strong: #3a414d;
+  --text: var(--dark-0);
+  --text-muted: var(--dark-2);
+  --brand: var(--brand-5);
+  --brand-hover: var(--brand-4);
+  --brand-text: var(--brand-3);
+  --brand-soft: rgba(92, 138, 234, 0.16);
+  --brand-border: var(--brand-8);
+
+  --danger-text: #ff8787;
+  --danger-bg: rgba(250, 82, 82, 0.12);
+  --danger-border: rgba(250, 82, 82, 0.35);
+  --success-text: #69db7c;
+  --success-bg: rgba(64, 192, 87, 0.12);
+  --success-border: rgba(64, 192, 87, 0.35);
+  --warning-text: #ffa94d;
+  --warning-bg: rgba(253, 126, 20, 0.12);
+  --warning-border: rgba(253, 126, 20, 0.35);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.5);
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  background-color: var(--app-bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+}
+
+input,
+select,
+textarea {
+  color: var(--text);
+  background-color: var(--surface);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Contenido dentro del layout ----------
+   Las vistas se diseñaron como páginas completas: aquí se les quita
+   el fondo/relleno propio para que las ordene el layout. */
+.app-content > main {
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  max-width: none !important;
+  background: transparent !important;
+  color: var(--text) !important;
+  font-family: inherit !important;
+}
+
+/* Tarjeta estándar */
+.card,
+.app-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 24px;
+}
+
+.page-title {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+}
+
+/* ---------- Transición claro <-> oscuro (revelado circular) ---------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.55s;
+  animation-timing-function: ease-in-out;
+}
+
+::view-transition-old(root) {
+  animation-name: theme-fade-out;
+}
+
+::view-transition-new(root) {
+  animation-name: theme-reveal;
+}
+
+@keyframes theme-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.92;
+  }
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0px at var(--theme-toggle-x, 50%) var(--theme-toggle-y, 50%));
+  }
+  to {
+    clip-path: circle(150% at var(--theme-toggle-x, 50%) var(--theme-toggle-y, 50%));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01s;
+  }
+}
+
+/* Reglas globales heredadas del css original que las vistas aún usan */
+button {
+  cursor: pointer;
+}
+
+button[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.error {
+  color: var(--danger-text);
+  margin-top: 0.5rem;
+}
+
+.info {
+  color: var(--warning-text);
+  margin-top: 0.5rem;
+}

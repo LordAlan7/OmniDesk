@@ -208,15 +208,15 @@ onMounted(async () => {
 }
 .filters label { display: grid; gap: 4px; font-size: 14px; }
 .actions { display: flex; align-items: end; gap: 8px; }
-.secondary { background: white; color: #2457d6; }
+.secondary { background: var(--surface); color: var(--brand-text); }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
-th, td { padding: 10px 8px; border-bottom: 1px solid #e4e9f1; vertical-align: top; }
+th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 pre { max-width: 360px; overflow-x: auto; margin: 4px 0; font-size: 12px; }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 16px; }
-.hint { color: #5f6b7a; font-size: 13px; }
+.hint { color: var(--text-muted); font-size: 13px; }
 .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-.badge.applied { background: #edf8f0; color: #1b6b36; }
-.badge.rejected { background: #fff0f0; color: #a52121; }
-.error { padding: 12px; background: #fff0f0; color: #a52121; }
+.badge.applied { background: var(--success-bg); color: var(--success-text); }
+.badge.rejected { background: var(--danger-bg); color: var(--danger-text); }
+.error { padding: 12px; background: var(--danger-bg); color: var(--danger-text); }
 </style>

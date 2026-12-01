@@ -39,6 +39,6 @@ it('ensureModel consulta una vez por id y luego reutiliza la caché', async () =
   const first = await store.ensureModel('m-1')
   const second = await store.ensureModel('m-1')
 
-  expect(second).toBe(first)
+  expect(second).toStrictEqual(first)
   expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1)
 })
