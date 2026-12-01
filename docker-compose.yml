@@ -1,0 +1,136 @@
+# OmniDesk + API de Inventario: entorno completo con un solo comando.
+#
+#   docker compose up --build
+#
+# Requisito: el repo de Inventario clonado JUNTO a este (../Control-de-Inventario),
+# o indica otra ruta con la variable INVENTORY_REPO.
+#
+# Puertos publicados en tu equipo:
+#   http://localhost:8080          Web de OmniDesk
+#   http://localhost:3000/api/v1   API de OmniDesk
+#   http://localhost:3001/docs     API de Inventario (Swagger)
+# Las bases de datos NO se publican: solo son accesibles dentro de la red de Docker.
+#
+# Todos los valores por defecto son SOLO para la demo local. No los uses en producción.
+
+name: omnidesk
+
+x-omnidesk-db-url: &omnidesk-db-url postgresql://omnidesk_app:${OMNIDESK_DB_PASSWORD:-omnidesk_local_pw}@omnidesk-db:5432/omnidesk
+x-omnidesk-api-build: &omnidesk-api-build
+  context: .
+  dockerfile: apps/api/Dockerfile
+
+services:
+  # ─────────────────────────── OmniDesk (Soporte) ───────────────────────────
+  omnidesk-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: omnidesk
+      POSTGRES_USER: omnidesk_app
+      POSTGRES_PASSWORD: ${OMNIDESK_DB_PASSWORD:-omnidesk_local_pw}
+    volumes:
+      - omnidesk-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omnidesk_app -d omnidesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Job de una sola vez: aplica las migraciones y crea el primer administrador. Luego termina.
+  omnidesk-migrate:
+    build: *omnidesk-api-build
+    image: omnidesk-api:local
+    command: ["sh", "-c", "npm run migrate -w apps/api && npm run create-admin -w apps/api"]
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: *omnidesk-db-url
+      JWT_SECRET: ${OMNIDESK_JWT_SECRET:-solo-demo-local-cambiar-en-produccion-omnidesk}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@omnidesk.local}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador Demo}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Demo-Admin-2026!}
+    depends_on:
+      omnidesk-db:
+        condition: service_healthy
+    restart: "no"
+
+  omnidesk-api:
+    build: *omnidesk-api-build
+    image: omnidesk-api:local
+    # development: HTTP dentro de la red local (en producción la API exige HTTPS y un Inventario https://).
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: *omnidesk-db-url
+      DB_CONNECTION_TIMEOUT_MS: 5000
+      JWT_SECRET: ${OMNIDESK_JWT_SECRET:-solo-demo-local-cambiar-en-produccion-omnidesk}
+      CORS_ORIGIN: http://localhost:8080
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AI_OPENAI_BASE_URL: ${AI_OPENAI_BASE_URL:-https://api.openai.com/v1}
+      AI_OPENAI_MODEL: ${AI_OPENAI_MODEL:-gpt-4o-mini}
+      # Integración con Inventario (INVENTORY-CONTRACT.md)
+      INVENTORY_PROVIDER: http
+      INVENTORY_API_URL: http://inventory-api:3001
+      INVENTORY_API_CREDENTIAL: ${SUPPORT_DEVICE_CREDENTIAL:-solo-demo-local-credencial-support-backend}
+      INVENTORY_LOG_CALLS: "true"
+      # Recuperación visible en la demo: el circuito se reintenta a los 5 s (por defecto 30 s).
+      INVENTORY_CIRCUIT_RESET_MS: 5000
+    ports:
+      - "3000:3000"
+    depends_on:
+      omnidesk-migrate:
+        condition: service_completed_successfully
+    # Sin depends_on de Inventario a propósito: OmniDesk debe arrancar y responder aunque Inventario esté caído.
+    restart: unless-stopped
+
+  omnidesk-web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: http://localhost:3000/api/v1
+    image: omnidesk-web:local
+    ports:
+      - "8080:80"
+    depends_on:
+      - omnidesk-api
+    restart: unless-stopped
+
+  # ─────────────────────────── Inventario ───────────────────────────
+  inventory-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory_app
+      POSTGRES_PASSWORD: ${INVENTORY_DB_PASSWORD:-inventory_local_pw}
+    volumes:
+      - inventory-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory_app -d inventory"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  inventory-api:
+    build:
+      context: ${INVENTORY_REPO:-../Control-de-Inventario}/apps/api
+    image: inventory-api:local
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgresql://inventory_app:${INVENTORY_DB_PASSWORD:-inventory_local_pw}@inventory-db:5432/inventory
+      JWT_SECRET: ${INVENTORY_JWT_SECRET:-solo-demo-local-cambiar-en-produccion-inventario}
+      CORS_ORIGINS: http://localhost:8080
+      SUPERADMIN_EMAIL: ${INVENTORY_ADMIN_EMAIL:-superadmin@inventario.local}
+      SUPERADMIN_PASSWORD: ${INVENTORY_ADMIN_PASSWORD:-Demo-Inventario-2026!}
+      # La credencial que usa OmniDesk; el seed de Inventario crea el dispositivo support-backend con ella.
+      SUPPORT_DEVICE_CREDENTIAL: ${SUPPORT_DEVICE_CREDENTIAL:-solo-demo-local-credencial-support-backend}
+    ports:
+      - "3001:3001"
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  omnidesk-db-data:
+  inventory-db-data:

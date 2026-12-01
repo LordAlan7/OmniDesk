@@ -39,7 +39,11 @@ export async function checkDatabaseHealth(): Promise<'connected' | 'error'> {
     const pool = getPool();
     await pool.query('SELECT 1');
     return 'connected';
-  } catch {
+  } catch (error) {
+    // Registra el MOTIVO (sin credenciales) para poder diagnosticar en producción.
+    const detail = error as { code?: string; message?: string };
+    const message = String(detail?.message ?? error).replace(/postgres(ql)?:\/\/\S+/gi, '[url-oculta]');
+    console.error('[db] health check falló:', detail?.code ?? 'sin-codigo', '-', message);
     return 'error';
   }
 }

@@ -4,6 +4,9 @@ import { resolve } from 'node:path';
 import { getPool } from '../shared/db/pool';
 
 const LOCK_ID = 734920261;
+const RUN_AFTER: Record<string, string> = {
+  '013_ai_validation.sql': '014_ai_interaction.sql',
+};
 const EXCLUDED_FILES = new Set([
   '005_ticket_business_info.sql',
 ]);
@@ -38,6 +41,15 @@ async function main() {
 
         return numberA - numberB || a.localeCompare(b);
       });
+
+    // Hay números repetidos: 013_ai_validation.sql usa tablas que crea 014_ai_interaction.sql.
+    // En una base vacía, el orden numérico lo rompe; se mueve justo detrás de su dependencia.
+    for (const [file, after] of Object.entries(RUN_AFTER)) {
+      const from = files.indexOf(file);
+      if (from === -1 || !files.includes(after)) continue;
+      files.splice(from, 1);
+      files.splice(files.indexOf(after) + 1, 0, file);
+    }
 
     if (files.length === 0) {
       throw new Error(`No se encontraron migraciones en ${migrationsDir}`);
