@@ -90,12 +90,15 @@ Ocultos: `createdAt`, `updatedAt`
 | `INVENTORY_PRICES` | Campo `price` |
 | `AI_CONTEXT_INVENTORY` | Uso de inventario como contexto de la IA |
  
-| Rol | `INVENTORY_READ` | `INVENTORY_PRICES` | `AI_CONTEXT_INVENTORY` |
-|---|---|---|---|
-| Technician | Sí | No | Sí |
-| Service Advisor | Sí | Sí | Sí |
-| Employee | No | No | No |
-| Admin | Sí | Sí | Sí |
+| Rol | `INVENTORY_READ` | `AI_CONTEXT_INVENTORY` |
+|---|---|---|
+| Technician | Sí | Sí |
+| Service Advisor | Sí | Sí |
+| Manager | Sí | Sí |
+| Employee | No | No |
+| Admin | Sí | No |
+
+`INVENTORY_PRICES` no está implementado: el adaptador descarta `price` en todas las respuestas (§4), por lo que ningún rol lo recibe.
  
 Poder consultar la IA no implica `AI_CONTEXT_INVENTORY`.
  
@@ -212,4 +215,4 @@ Todo cambio de campos, rutas o errores requiere subir la versión de este docume
 |---|---|
 | 1.0 | Versión inicial. |
 | 1.1 | Scope `CUSTOMER_DATA_READ` y datos de cliente ocultos para Soporte; HTTPS obligatorio en producción y sin redirecciones; el 429 no se reintenta; log de llamadas salientes; límite de peticiones por dispositivo; validación estricta de `CORS_ORIGINS`; mensajes de error sin VIN. |
- 
+| 1.2 | §5 alineado con la matriz de permisos implementada (`rolePermissions.ts`): se añade Manager y Admin no usa inventario como contexto de IA; `INVENTORY_PRICES` pendiente (el precio se descarta). |

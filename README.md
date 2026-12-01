@@ -2,7 +2,7 @@
 
 Plataforma centralizada de gestión de servicios de TI y conocimiento (tickets + base de conocimiento + asistente de IA).
 
-**Arquitectura:** Monolito modular · Arquitectura por capas · Cliente-Servidor (API REST `/api/v1`).
+**Arquitectura:** Monolito modular · Arquitectura por capas · Cliente-Servidor (API REST `/api/v1`), que consume por HTTP la **API de Inventario** (servicio independiente, contrato en [`docs/INVENTORY-CONTRACT.md`](docs/INVENTORY-CONTRACT.md)).
 Detalle en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Estructura
@@ -17,8 +17,8 @@ omnidesk/
 │   │   │   ├── config/      # Variables de entorno
 │   │   │   ├── app.ts       # Monta los routers de cada módulo
 │   │   │   └── server.ts
-│   │   └── db/migrations/   # Esquema SQL de referencia (PostgreSQL)
-│   └── web/                 # Frontend Vue.js (pendiente de crear, ver apps/web/README.md)
+│   │   └── db/migrations/   # Migraciones SQL numeradas (PostgreSQL)
+│   └── web/                 # Frontend Vue 3 + Vite + Pinia (Cypress y Vitest)
 ├── packages/shared/         # Tipos compartidos front/back (opcional, futuro)
 ├── docs/                    # Documentación de arquitectura
 └── .github/                 # CI, CODEOWNERS, plantilla de PR
@@ -29,14 +29,18 @@ omnidesk/
 | Módulo | Requisitos | Estado |
 |---|---|---|
 | `auth` | FR-001, NFR-001/002 | ✅ login / me / logout con JWT |
-| `users` | FR-002 | ✅ CRUD + roles (solo Administrator) |
-| `tickets` | FR-003, 005–010, 018 | ✅ **flujo completo** (módulo de ejemplo) |
-| `audit` | NFR-009 | ✅ solo agregar y leer |
-| `notifications` | FR-020 | ✅ internas (canal externo pendiente) |
-| `files` | FR-004, FR-012 | 🚧 esqueleto (responde 501) |
-| `knowledge` | FR-011, 012, 019 | 🚧 esqueleto (responde 501) |
-| `ai` | FR-013, 014, 015, 021 | 🚧 esqueleto + interfaz `AIProvider` |
-| `reports` | FR-016, FR-017 | 🚧 esqueleto (responde 501) |
+| `users` | FR-002 | ✅ CRUD + roles (PostgreSQL) |
+| `tickets` | FR-003, 005–010, 018 | ✅ flujo completo (PostgreSQL), con vínculo a la motocicleta |
+| `audit` | NFR-009 | ✅ solo agregar y leer (PostgreSQL) |
+| `notifications` | FR-020 | ✅ internas (PostgreSQL); canal externo pendiente |
+| `files` | FR-004, FR-012 | ✅ adjuntos y documentos; los binarios se guardan en memoria (almacenamiento persistente pendiente) |
+| `knowledge` | FR-011, 012, 019 | ✅ artículos y documentos (PostgreSQL) |
+| `ai` | FR-013, 014, 015, 021, AIR-* | ✅ asistente, revisión humana, fuentes y cotizaciones; proveedores `mock` y `openai` |
+| `reports` | FR-016, FR-017 | ✅ indicadores, tickets, carga por técnico y actividad |
+| `inventory` | Integración con Inventario | ✅ adaptador HTTP de solo lectura con circuit breaker y caché |
+
+Los repositorios usan **PostgreSQL** en desarrollo y producción (`DATABASE_URL`); en pruebas usan versiones en memoria.
+El esquema se aplica con las migraciones de `apps/api/db/migrations/` (ver `docs/FR-002-README.md`).
 
 Los repositorios son **en memoria** para que todo corra sin base de datos. Cada responsable
 migra el suyo a PostgreSQL manteniendo la misma interfaz (`apps/api/db/migrations/001_init.sql`).
@@ -49,8 +53,8 @@ Requisitos: Node.js 20+.
 git clone <URL-DEL-REPO>
 cd omnidesk
 npm install
-cp .env.example apps/api/.env      # edita JWT_SECRET
-npm run dev:api                    # http://localhost:3000/api/v1/health
+cp apps/api/.env.example apps/api/.env   # edita JWT_SECRET y DATABASE_URL
+npm run dev:api                          # http://localhost:3000/api/v1/health
 ```
 
 Otros comandos:
@@ -99,11 +103,12 @@ Ciclo del ticket: `Open → Assigned → In Progress → Resolved → Closed`
 ## Reglas de la arquitectura modular (se validan en CI)
 
 1. Un módulo **solo** importa de otro a través de su `index.ts` (nunca `../tickets/tickets.service`).
-2. Solo se permiten las dependencias declaradas en `apps/api/src/architecture.test.ts` (grafo sin ciclos).
+2. Solo se permiten las dependencias declaradas en `apps/api/src/architecture.test.ts`. Los ciclos conocidos se rompen con inyección desde `app.ts` (ver `docs/ARCHITECTURE.md`).
 3. `shared/` nunca importa de ningún módulo.
 4. Dentro de un módulo: `routes → service → repository` (nada de SQL fuera del repository).
 5. Las acciones importantes llaman a `recordAudit(...)`; los cambios visibles al usuario a `notify(...)`.
 6. Las respuestas siempre usan `{ data }` o `{ error: { code, message, details, requestId } }`.
+7. El módulo `ai` no importa `tickets`, `knowledge` ni `inventory`: los consume por los puertos de `ai.ports.ts` (verificado por `ai.boundary.test.ts`).
 
 ## Cómo implementar un módulo
 
@@ -132,3 +137,5 @@ Trazabilidad y auditoría (NFR-009): [docs/AUDIT.md](docs/AUDIT.md).
 Fuentes de conocimiento autorizadas para IA (AIR-002): [docs/AIR-002.md](docs/AIR-002.md).
 
 Control de acceso al asistente y al conocimiento (AIR-008): [docs/AIR-008.md](docs/AIR-008.md).
+
+Integración con Inventario (contrato, scopes, HTTPS y datos que nunca llegan a Soporte): [docs/INVENTORY-CONTRACT.md](docs/INVENTORY-CONTRACT.md).
