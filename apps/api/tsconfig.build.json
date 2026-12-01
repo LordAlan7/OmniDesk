@@ -1,4 +1,10 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["src/**/*.test.ts", "src/**/*.skip.ts"]
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.skip.ts",
+    "src/scripts/**",
+    "src/modules/inventory/inventory.service.ts",
+    "src/modules/inventory/providers/**"
+  ]
 }
