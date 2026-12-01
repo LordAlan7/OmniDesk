@@ -20,11 +20,12 @@ Por IP, configurables por entorno (`express-rate-limit`, respuesta `429 TOO_MANY
 | `POST /auth/login` | `LOGIN_RATE_LIMIT_WINDOW_MS` / `LOGIN_RATE_LIMIT_MAX` | 10 intentos / 15 min **(por aprobar)** |
 | Toda la API | `API_RATE_LIMIT_WINDOW_MS` / `API_RATE_LIMIT_MAX` | 300 / min **(por aprobar)** |
 
-Límites existentes: JSON `1mb`. Cuando se implementen `files` (FR-004) e IA (FR-013) deberán añadir su propio límite.
-Detrás de un proxy, `TRUST_PROXY=1` para que el límite use la IP real.
+Límites existentes: JSON `1mb`. El asistente de IA tiene su propio límite por usuario (`AI_RATE_LIMIT_WINDOW_MS` / `AI_RATE_LIMIT_MAX`, por defecto 10 consultas por minuto) para controlar el costo del proveedor. Los adjuntos tienen límites de tamaño y cantidad por ticket (`MAX_ATTACHMENT_BYTES`, `MAX_ATTACHMENTS_PER_TICKET`).
 
 ## 4. Comunicaciones
 - Producción: redirección HTTP→HTTPS (308) y HSTS (`max-age` 2 años, `includeSubDomains`, `preload`) en `app.ts`.
+- **Hacia Inventario:** la credencial del dispositivo viaja en cada petición, por eso `config/env.ts` impide arrancar con `NODE_ENV=production` si `INVENTORY_API_URL` no es `https://`. El cliente usa `redirect: 'error'` (cualquier 3xx es fallo), timeout, circuito abierto tras fallos consecutivos y no reintenta un 429. Las cabeceras salientes son `Authorization: Device …`, `Accept`, `X-Request-Id` y `X-Caller`. Detalle en `INVENTORY-CONTRACT.md`.
+- **Credencial de Inventario:** solo en variables de entorno del backend, con scopes mínimos (`VEHICLE_READ`, `PRODUCT_READ`, `WARRANTY_READ`, `VEHICLE_MODEL_READ`) y **sin** `CUSTOMER_DATA_READ`; expira a los 90 días con rotación manual. `redact.ts` oculta credencial, VIN y datos de cliente en logs y auditoría.
 - Debe verificarse en el despliegue: TLS hacia PostgreSQL, almacenamiento y proveedor de IA.
 - CORS (`CORS_ORIGIN`) restringe orígenes del navegador pero **no sustituye** la autenticación ni la autorización.
 
@@ -41,7 +42,9 @@ Detrás de un proxy, `TRUST_PROXY=1` para que el límite use la IP real.
 - Retención de logs y respaldos: **(por aprobar)**.
 
 ## 7. IA
-- `knowledge_documents.ai_authorized` está forzado a `FALSE`. Al implementar FR-013 se definirá el procedimiento para levantarlo (quién autoriza, auditoría, revocación) y el contexto enviado se filtrará por autorización y permisos.
+- `knowledge_documents.ai_authorized` es un indicador heredado forzado a `FALSE` y **no se usa**: la fuente de verdad es el registro de autorizaciones de fuentes (AIR-002, ver `docs/AIR-002.md`).
+- El contexto enviado al modelo se filtra por autorización de la fuente, permisos del usuario y lista blanca de campos (tickets e inventario, sin precios ni datos de cliente). Ver `docs/AIR-008.md`.
+- `OPENAI_API_KEY` solo existe en el servidor; sin clave, el proveedor `openai` no se instancia (fail-fast).
 
 ## 8. Pendientes fuera de código
 - Reemplazar `@usuarioN` en `.github/CODEOWNERS` por usuarios reales.

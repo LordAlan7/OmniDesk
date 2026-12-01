@@ -65,10 +65,19 @@ La fuente de verdad en código es [`apps/api/src/shared/authorization/rolePermis
 
 ### 2.4 Asistente de IA (`ai:*`)
 
-| Permiso       | Employee | Technician | Service Advisor | Manager | Administrator |
-| ------------- | -------- | ---------- | --------------- | ------- | ------------- |
-| `ai:query`    | ✅       | ✅         | ✅              | ✅      | ✅            |
-| `ai:validate` | ❌       | ✅         | ✅              | ✅      | ❌            |
+| Permiso               | Employee | Technician | Service Advisor | Manager | Administrator |
+| --------------------- | -------- | ---------- | --------------- | ------- | ------------- |
+| `ai:query`            | ✅       | ✅         | ✅              | ✅      | ✅            |
+| `ai:interactions:read`| ✅       | ✅         | ✅              | ✅      | ✅            |
+| `ai:validate`         | ❌       | ✅         | ✅              | ✅      | ❌            |
+| `ai:context:tickets`  | ❌       | ✅         | ✅              | ✅      | ❌            |
+| `ai:context:inventory`| ❌       | ✅         | ✅              | ✅      | ❌            |
+| `ai:sources:read`     | ❌       | ✅         | ✅              | ✅      | ❌            |
+| `ai:sources:request`  | ❌       | ✅         | ✅              | ✅      | ❌            |
+| `ai:sources:review`   | ❌       | ❌         | ❌              | ✅      | ❌            |
+| `ai:apply`            | ❌       | ❌         | ❌              | ❌      | ❌            |
+
+> **Nota:** poder consultar la IA no implica poder usar tickets ni inventario como contexto. `ai:apply` está definido pero no asignado a ningún rol; la aplicación de propuestas pasa por `ai:validate`.
 
 ### 2.5 Reportes (`reports:*`)
 
@@ -92,6 +101,14 @@ La fuente de verdad en código es [`apps/api/src/shared/authorization/rolePermis
 
 > **Nota:** las notificaciones se filtran por `userId`, así que cada usuario solo accede a las suyas independientemente del rol.
 
+
+### 2.8 Inventario (`inventory:*`)
+
+| Permiso          | Employee | Technician | Service Advisor | Manager | Administrator |
+| ---------------- | -------- | ---------- | --------------- | ------- | ------------- |
+| `inventory:read` | ❌       | ✅         | ✅              | ✅      | ✅            |
+
+> **Nota:** `inventory:read` da acceso a las rutas de solo lectura `/inventory/*`. La credencial con la que Soporte consulta a la API de Inventario es de servicio (dispositivo `support-backend`) y nunca llega al navegador. Los precios y los datos de clientes no se exponen en ningún rol.
 ---
 
 ## 3. Reglas de alcance sobre recursos (Nivel "Registro")
