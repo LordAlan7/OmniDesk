@@ -123,4 +123,15 @@ export const env = {
 
   /** Usuarios de demostración (solo desarrollo/pruebas). */
   seedDemoData: !isProduction,
+
+  /**
+   * Primera cuenta de una base nueva, para scripts/create-admin.ts (job de arranque).
+   * La API no la usa: estas variables solo se definen al ejecutar ese script.
+   */
+  bootstrapAccount: {
+    email: process.env.ADMIN_EMAIL?.trim().toLowerCase(),
+    name: process.env.ADMIN_NAME?.trim(),
+    password: process.env.ADMIN_PASSWORD,
+    role: process.env.ADMIN_ROLE?.trim() || 'Administrator',
+  },
 };
