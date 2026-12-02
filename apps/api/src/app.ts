@@ -48,6 +48,7 @@ import {
 import { ticketCategoriesRouter } from './modules/tickets/tickets.categories.routes';
 import { accessibleTicketIdsForUser } from './modules/tickets';
 import { healthCheck } from './shared/middleware/health';
+import { apiDocsRouter } from './shared/middleware/apiDocs';
 import { inventoryRouter } from './modules/inventory/inventory.routes';
 import { getInventoryProvider } from './modules/inventory';
 
@@ -106,6 +107,8 @@ export function createApp() {
   app.use(cors({ origin: env.corsOrigin }));
   app.use(express.json({ limit: '1mb' }));
   app.use(requestId);
+  // Contrato publicado: Swagger UI en /api/v1/docs y el YAML en /api/v1/openapi.yaml.
+  app.use('/api/v1', apiDocsRouter());
   app.use('/api/v1', apiRateLimiter);
 
   const api = express.Router();

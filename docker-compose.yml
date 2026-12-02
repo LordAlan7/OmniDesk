@@ -40,7 +40,14 @@ services:
   omnidesk-migrate:
     build: *omnidesk-api-build
     image: omnidesk-api:local
-    command: ["sh", "-c", "npm run migrate -w apps/api && npm run create-admin -w apps/api"]
+    command:
+      - sh
+      - -c
+      - >-
+        npm run migrate -w apps/api &&
+        npm run create-admin -w apps/api &&
+        ADMIN_EMAIL="$$DEMO_TECHNICIAN_EMAIL" ADMIN_NAME="Técnico Demo" ADMIN_PASSWORD="$$DEMO_TECHNICIAN_PASSWORD" ADMIN_ROLE=Technician
+        npm run create-admin -w apps/api
     environment:
       NODE_ENV: development
       DATABASE_URL: *omnidesk-db-url
@@ -48,6 +55,9 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@omnidesk.local}
       ADMIN_NAME: ${ADMIN_NAME:-Administrador Demo}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Demo-Admin-2026!}
+      # Técnico de la demo: crea tickets con VIN y consulta Inventario (el administrador no hace trabajo de negocio).
+      DEMO_TECHNICIAN_EMAIL: ${DEMO_TECHNICIAN_EMAIL:-tecnico@omnidesk.local}
+      DEMO_TECHNICIAN_PASSWORD: ${DEMO_TECHNICIAN_PASSWORD:-Demo-Tecnico-2026!}
     depends_on:
       omnidesk-db:
         condition: service_healthy
@@ -126,6 +136,8 @@ services:
       SUPERADMIN_PASSWORD: ${INVENTORY_ADMIN_PASSWORD:-Demo-Inventario-2026!}
       # La credencial que usa OmniDesk; el seed de Inventario crea el dispositivo support-backend con ella.
       SUPPORT_DEVICE_CREDENTIAL: ${SUPPORT_DEVICE_CREDENTIAL:-solo-demo-local-credencial-support-backend}
+      # Logs sin códigos de color: legibles con Select-String en la demo.
+      NO_COLOR: "1"
     ports:
       - "3001:3001"
     depends_on:

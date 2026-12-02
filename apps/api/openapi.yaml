@@ -1,0 +1,715 @@
+openapi: 3.0.3
+info:
+  title: OmniDesk API (Soporte Técnico)
+  version: 1.0.0
+  description: |
+    API REST del backend de Soporte (`support-backend`). Es el único punto de entrada de la web.
+    Consume la API de Inventario por HTTP (solo lectura) según `docs/INVENTORY-CONTRACT.md`.
+
+    **Autenticación:** `Authorization: Bearer <accessToken>` (obtenido en `POST /auth/login`).
+    Sin token, todas las rutas salvo `/health` y `/auth/login` responden **401**.
+    Cada permiso depende del rol (matriz en `src/shared/authorization/rolePermissions.ts`).
+
+    **Formato:** éxito `{ "data": ... }`; error `{ "error": { "code", "message", "requestId" } }`.
+    El `requestId` también viaja a Inventario como `X-Request-Id`, para seguir una llamada en los registros de ambos servicios.
+
+    Este documento cubre las rutas usadas en la demostración (salud, sesión, tickets, inventario y asistente).
+servers:
+  - url: http://localhost:3000/api/v1
+    description: docker compose local
+tags:
+  - name: Salud
+  - name: Sesión
+  - name: Tickets
+  - name: Inventario
+    description: Fachada de solo lectura sobre la API de Inventario (servicio independiente).
+  - name: Asistente IA
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [Salud]
+      summary: Estado de la API y de su base de datos
+      security: []
+      responses:
+        '200':
+          description: API y base de datos operativas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthResponse' }
+        '503':
+          description: La base de datos no responde
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthResponse' }
+
+  /auth/login:
+    post:
+      tags: [Sesión]
+      summary: Inicia sesión y devuelve un JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email, example: tecnico@omnidesk.local }
+                password: { type: string, example: Demo-Tecnico-2026! }
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      accessToken: { type: string }
+                      tokenType: { type: string, enum: [Bearer] }
+                      user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/me:
+    get:
+      tags: [Sesión]
+      summary: Usuario de la sesión actual
+      responses:
+        '200':
+          description: Usuario autenticado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/logout:
+    post:
+      tags: [Sesión]
+      summary: Cierra la sesión
+      responses:
+        '204': { description: Sesión cerrada }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /ticket-categories:
+    get:
+      tags: [Tickets]
+      summary: Categorías de ticket
+      responses:
+        '200':
+          description: Lista de categorías
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer, example: 2 }
+                        name: { type: string, example: Hardware }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /tickets:
+    post:
+      tags: [Tickets]
+      summary: Crea un ticket (si incluye VIN, consulta la moto en Inventario)
+      description: |
+        Caso de negocio que cruza servicios: con `vehicleVin`, OmniDesk llama a
+        `GET /vehicles/by-vin/:vin` de Inventario y guarda en el ticket una copia mínima
+        (VIN, modelo, marca y año). Requiere el permiso `tickets:create`.
+        Si Inventario no responde, devuelve `503 INVENTORY_UNAVAILABLE` y no crea el ticket a medias.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTicket' }
+      responses:
+        '201':
+          description: Ticket creado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Ticket' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+    get:
+      tags: [Tickets]
+      summary: Lista tickets visibles para el usuario
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/TicketStatus' } }
+      responses:
+        '200':
+          description: Página de tickets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Ticket' }
+                  meta: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /tickets/{id}:
+    get:
+      tags: [Tickets]
+      summary: Detalle de un ticket
+      parameters: [{ $ref: '#/components/parameters/TicketId' }]
+      responses:
+        '200':
+          description: Ticket
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Ticket' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /tickets/{id}/status:
+    patch:
+      tags: [Tickets]
+      summary: Cambia el estado del ticket (según el flujo permitido para el rol)
+      parameters: [{ $ref: '#/components/parameters/TicketId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              additionalProperties: false
+              properties:
+                status: { $ref: '#/components/schemas/TicketStatus' }
+                expectedVersion: { type: integer, minimum: 1, description: Control de concurrencia optimista }
+      responses:
+        '200':
+          description: Ticket actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Ticket' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /inventory/vehicles/by-vin/{vin}:
+    get:
+      tags: [Inventario]
+      summary: Motocicleta por VIN
+      description: Llama a `GET /vehicles/by-vin/:vin` de Inventario. Respuesta en caché 60 s.
+      parameters:
+        - name: vin
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Vin' }
+      responses:
+        '200':
+          description: Motocicleta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Vehicle' }
+        '400': { $ref: '#/components/responses/InventoryError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/InventoryError' }
+        '502': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/vehicles/{id}:
+    get:
+      tags: [Inventario]
+      summary: Motocicleta por id
+      parameters: [{ $ref: '#/components/parameters/InventoryId' }]
+      responses:
+        '200':
+          description: Motocicleta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Vehicle' }
+        '404': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/vehicles/{id}/events:
+    get:
+      tags: [Inventario]
+      summary: Historial de la motocicleta (entrada, venta, devolución, traspaso, garantía)
+      parameters: [{ $ref: '#/components/parameters/InventoryId' }]
+      responses:
+        '200':
+          description: Eventos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/VehicleEvent' }
+        '404': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/vehicles/{id}/warranty:
+    get:
+      tags: [Inventario]
+      summary: Garantía de la motocicleta
+      parameters: [{ $ref: '#/components/parameters/InventoryId' }]
+      responses:
+        '200':
+          description: Garantía
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Warranty' }
+        '404': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/vehicles/{id}/compatible-products:
+    get:
+      tags: [Inventario]
+      summary: Refacciones compatibles con su nivel de existencias
+      parameters: [{ $ref: '#/components/parameters/InventoryId' }]
+      responses:
+        '200':
+          description: Refacciones compatibles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/CompatibleProduct' }
+        '404': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/products:
+    get:
+      tags: [Inventario]
+      summary: Busca refacciones
+      parameters:
+        - { name: search, in: query, schema: { type: string, minLength: 2, maxLength: 80 } }
+        - { name: categoryId, in: query, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Página de refacciones
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Product' }
+                  meta:
+                    type: object
+                    properties:
+                      page: { type: integer }
+                      limit: { type: integer }
+                      total: { type: integer }
+                      totalPages: { type: integer }
+        '400': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/products/by-code/{value}:
+    get:
+      tags: [Inventario]
+      summary: Refacción por código (EAN, QR, etc.)
+      parameters:
+        - { name: value, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Refacción
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Product' }
+        '404': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/products/{id}:
+    get:
+      tags: [Inventario]
+      summary: Refacción por id
+      parameters: [{ $ref: '#/components/parameters/InventoryId' }]
+      responses:
+        '200':
+          description: Refacción
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Product' }
+        '404': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/products/{id}/stock:
+    get:
+      tags: [Inventario]
+      summary: Existencias por ubicación
+      parameters: [{ $ref: '#/components/parameters/InventoryId' }]
+      responses:
+        '200':
+          description: Existencias
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Stock' }
+        '404': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/vehicle-models:
+    get:
+      tags: [Inventario]
+      summary: Modelos de motocicleta
+      responses:
+        '200':
+          description: Modelos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/VehicleModel' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/vehicle-models/{id}:
+    get:
+      tags: [Inventario]
+      summary: Modelo de motocicleta por id
+      parameters: [{ $ref: '#/components/parameters/InventoryId' }]
+      responses:
+        '200':
+          description: Modelo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/VehicleModel' }
+        '404': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /ai/ask:
+    post:
+      tags: [Asistente IA]
+      summary: Pregunta al asistente técnico (RAG sobre fuentes autorizadas)
+      description: |
+        La respuesta está etiquetada como generada por IA, cita sus fuentes y requiere revisión humana.
+        Límite por usuario: 10 consultas por minuto (configurable).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              additionalProperties: false
+              properties:
+                question: { type: string, minLength: 5, maxLength: 2000 }
+                ticketId: { type: integer, minimum: 1, description: Opcional; agrega el contexto del ticket si el usuario tiene acceso }
+      responses:
+        '200': { description: Respuesta del asistente con citas }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '502': { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    TicketId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    InventoryId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: Datos inválidos
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Falta el token o no es válido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: UNAUTHORIZED, message: A Bearer token is required., requestId: req-d111a110-f0bf-4883-bd09-7d82ff1af7de }
+    Forbidden:
+      description: El rol no tiene el permiso necesario
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: No existe o no es visible para el usuario
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Versión desactualizada o transición no permitida
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooManyRequests:
+      description: Límite de peticiones superado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InventoryError:
+      description: |
+        Error traducido desde Inventario (nunca se cierra la sesión del usuario por un fallo de Inventario):
+        `INVENTORY_BAD_REQUEST` 400 · `INVENTORY_NOT_FOUND` 404 · `INVENTORY_AUTH_FAILED` 502 ·
+        `INVENTORY_CONTRACT_MISMATCH` 502 · `INVENTORY_RATE_LIMITED` 503 · `INVENTORY_UNAVAILABLE` 503.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: INVENTORY_UNAVAILABLE, message: El servicio de inventario no está disponible., requestId: req-c742e1e5-112d-4610-806a-d8684ed815c0 }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            requestId: { type: string }
+            details: { type: object, nullable: true }
+
+    HealthResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            status: { type: string, enum: [ok, degraded] }
+            service: { type: string, example: omnidesk-api }
+            database: { type: string, enum: [connected, error] }
+            timestamp: { type: string, format: date-time }
+
+    Role:
+      type: string
+      enum: [Employee, Technician, Service Advisor, Manager, Administrator]
+
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/Role' }
+        permissions:
+          type: array
+          items: { type: string, example: inventory:read }
+
+    TicketStatus:
+      type: string
+      enum: [Open, Assigned, In Progress, Resolved, Closed]
+
+    Vin:
+      type: string
+      description: 17 caracteres alfanuméricos sin I, O ni Q (se normaliza a mayúsculas)
+      pattern: '^[A-HJ-NPR-Za-hj-npr-z0-9]{17}$'
+      example: LZSPCKLA8N8000003
+
+    CreateTicket:
+      type: object
+      required: [title, description, categoryId, storeLocation]
+      additionalProperties: false
+      description: Debe incluir `vehicleVin` o `motorcycleModel`.
+      properties:
+        title: { type: string, minLength: 3, maxLength: 200, example: Falla de arranque en frío }
+        description: { type: string, minLength: 1, maxLength: 5000, example: La moto no enciende por la mañana }
+        categoryId: { type: integer, minimum: 1, example: 2 }
+        storeLocation: { type: string, minLength: 1, maxLength: 200, example: Sucursal Centro }
+        motorcycleModel: { type: string, minLength: 1, maxLength: 200 }
+        vehicleVin: { $ref: '#/components/schemas/Vin' }
+
+    Ticket:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        title: { type: string }
+        description: { type: string }
+        categoryId: { type: integer }
+        priorityId: { type: integer, nullable: true }
+        status: { $ref: '#/components/schemas/TicketStatus' }
+        createdBy: { type: integer }
+        assignedTechnicianId: { type: integer, nullable: true }
+        dueDate: { type: string, format: date-time, nullable: true }
+        resolution: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        closedAt: { type: string, format: date-time, nullable: true }
+        version: { type: integer }
+        storeLocation: { type: string }
+        motorcycleModel: { type: string, nullable: true, example: Marca Demo Modelo 200 }
+        vehicleVin: { type: string, nullable: true, example: LZSPCKLA8N8000003 }
+        vehicleModelId: { type: string, format: uuid, nullable: true }
+        vehicleBrand: { type: string, nullable: true, example: Marca Demo }
+        vehicleModel: { type: string, nullable: true, example: Modelo 200 }
+        vehicleYear: { type: integer, nullable: true, example: 2026 }
+
+    Vehicle:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        vin: { type: string }
+        brand: { type: string }
+        model: { type: string }
+        modelId: { type: string, format: uuid, nullable: true }
+        year: { type: integer }
+        status: { type: string, enum: [IN_STOCK, RESERVED, SOLD, RETURNED] }
+        locationId: { type: string, format: uuid }
+        modelStock: { type: integer }
+
+    VehicleEvent:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [ENTRY, SALE, RETURN, TRANSFER, WARRANTY_CLAIM] }
+        occurredAt: { type: string, format: date-time }
+        locationId: { type: string, format: uuid, nullable: true }
+
+    Warranty:
+      type: object
+      properties:
+        status: { type: string, enum: [ACTIVE, EXPIRED, VOIDED, NOT_APPLICABLE] }
+        startDate: { type: string, format: date-time, nullable: true }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        daysRemaining: { type: integer, nullable: true }
+        coverage: { type: string, nullable: true }
+        voidedReason: { type: string, nullable: true }
+        openClaims: { type: integer }
+
+    Product:
+      type: object
+      description: Sin precio ni datos de venta (ocultos por contrato).
+      properties:
+        id: { type: string, format: uuid }
+        sku: { type: string }
+        name: { type: string }
+        brand: { type: string, nullable: true }
+        category:
+          type: object
+          nullable: true
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        status: { type: string }
+        codes:
+          type: array
+          items:
+            type: object
+            properties:
+              value: { type: string }
+              format: { type: string, nullable: true }
+              kind: { type: string, nullable: true }
+
+    CompatibleProduct:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          properties:
+            stockTotal: { type: integer }
+            stockLevel: { type: string, enum: [AVAILABLE, LOW, OUT] }
+
+    Stock:
+      type: object
+      properties:
+        productId: { type: string, format: uuid }
+        total: { type: integer }
+        locations:
+          type: array
+          items:
+            type: object
+            properties:
+              location:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  code: { type: string }
+                  type: { type: string }
+              quantity: { type: integer }
+              level: { type: string, enum: [AVAILABLE, LOW, OUT] }
+
+    VehicleModel:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        brand: { type: string }
+        model: { type: string }
+        yearFrom: { type: integer, nullable: true }
+        yearTo: { type: integer, nullable: true }
+        engineCc: { type: integer, nullable: true }
+        status: { type: string }
