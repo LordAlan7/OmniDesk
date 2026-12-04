@@ -228,17 +228,20 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const session = useSessionStore()
 
-  // 1. Si la ruta es pública (login, access-denied), no hacer restore.
+  // 1. Si es pública, no hacemos nada (login, access-denied, etc.)
   if (to.meta.public) {
+    if (session.isAuthenticated && to.name === 'login') {
+      return { name: 'dashboard' }
+    }
     return true
   }
 
-  // 2. Si no hay sesión, intentar recuperar UNA vez.
+  // 2. Si no hay sesión, intentar recuperarla UNA vez
   if (!session.isAuthenticated) {
     await session.restore()
   }
 
-  // 3. Si después de restaurar sigue sin sesión, redirigir al login.
+  // 3. Si después de restaurar sigue sin sesión, redirigir al login
   if (!session.isAuthenticated) {
     return {
       name: 'login',
@@ -246,7 +249,7 @@ router.beforeEach(async (to) => {
     }
   }
 
-  // 4. Aplicar guardias de permisos.
+  // 4. Validar permisos
   if (to.meta.permissions && !session.can(...to.meta.permissions)) {
     return { name: 'forbidden' }
   }
@@ -255,11 +258,11 @@ router.beforeEach(async (to) => {
     return { name: 'forbidden' }
   }
 
+  // 5. Validar ticketWorkspace
   if (to.meta.ticketWorkspace) {
     const hasGeneralAccess = session.can('tickets:read:all')
     const isTechnician = session.user?.roles.includes('Technician') === true
     const hasTechnicianAccess = isTechnician && session.can('tickets:read')
-
     if (!hasGeneralAccess && !hasTechnicianAccess) {
       return { name: 'forbidden' }
     }
