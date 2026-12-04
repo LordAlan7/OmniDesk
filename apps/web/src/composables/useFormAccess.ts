@@ -1,12 +1,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
-import {
-  clearSession,
-  hasEveryPermission,
-  hasPermission,
-  refreshSession,
-} from '../services/session'
+import { useSessionStore } from '@/stores/session'
 
 export function useFormAccess(
   permissions: string[],
@@ -14,7 +9,8 @@ export function useFormAccess(
   discard: () => void,
 ) {
   const router = useRouter()
-  const authorized = ref(hasEveryPermission(...permissions))
+  const session = useSessionStore()
+  const authorized = ref(session.can(...permissions))
 
   let disposed = false
   let checking = false
@@ -23,26 +19,27 @@ export function useFormAccess(
   async function deny(destination: string): Promise<false> {
     authorized.value = false
     discard()
-
     await router.replace(destination)
     return false
   }
 
   async function ensureAccess(): Promise<boolean> {
     if (disposed || checking) return false
-
     checking = true
 
     try {
-      const user = await refreshSession()
+      // Usamos el store unificado (que ya maneja el bucle con restoringPromise)
+      if (!session.user) {
+        await session.restore()
+      }
 
       if (disposed) return false
 
-      if (!user) {
+      if (!session.isAuthenticated) {
         return await deny('/login')
       }
 
-      if (!hasEveryPermission(...permissions)) {
+      if (!session.can(...permissions)) {
         return await deny('/access-denied')
       }
 
@@ -52,7 +49,7 @@ export function useFormAccess(
       if (disposed) return false
 
       if (cause instanceof ApiError && cause.status === 401) {
-        clearSession()
+        session.clear()
         return await deny('/login')
       }
 
@@ -66,7 +63,7 @@ export function useFormAccess(
     if (!(cause instanceof ApiError)) return false
 
     if (cause.status === 401) {
-      clearSession()
+      session.clear()
       await deny('/login')
       return true
     }
@@ -80,11 +77,7 @@ export function useFormAccess(
   }
 
   function revalidate() {
-    if (
-      !disposed &&
-      !isBusy() &&
-      document.visibilityState === 'visible'
-    ) {
+    if (!disposed && !isBusy() && document.visibilityState === 'visible') {
       void ensureAccess()
     }
   }
@@ -98,30 +91,15 @@ export function useFormAccess(
   onUnmounted(() => {
     disposed = true
     window.removeEventListener('focus', revalidate)
-
-    if (timer !== undefined) {
-      clearInterval(timer)
-    }
-
+    if (timer !== undefined) clearInterval(timer)
     discard()
   })
 
-  return {
-    authorized,
-    ensureAccess,
-    handleAccessError,
-  }
+  return { authorized, ensureAccess, handleAccessError }
 }
 
-/**
- * Paso 9: visibilidad de secciones por permiso (p. ej. INVENTORY_READ para
- * las secciones de inventario). A diferencia de useFormAccess —que protege
- * la vista completa y redirige a /access-denied—, este helper solo oculta o
- * muestra bloques de la interfaz según los permisos vigentes de la sesión;
- * nunca navega. `visible` es reactivo: reacciona al refresco de la sesión.
- */
 export function usePermissionVisibility(permission: string) {
-  const visible = computed(() => hasPermission(permission))
-
+  const session = useSessionStore()
+  const visible = computed(() => session.can(permission))
   return { visible }
 }

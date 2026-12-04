@@ -152,9 +152,9 @@ const canEditInformation = computed(() =>
 let loadSequence = 0
 
 const canAssign = computed(() =>
-  hasPermission('tickets:assign') &&
   !!ticket.value &&
-  ['Open', 'Assigned'].includes(ticket.value.status),
+  ['Open', 'Assigned'].includes(ticket.value.status) &&
+  (hasPermission('tickets:read:all') || hasPermission('tickets:update'))
 )
 
 const canPrioritize = computed(() =>
