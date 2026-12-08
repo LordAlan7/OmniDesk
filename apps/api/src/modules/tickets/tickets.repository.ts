@@ -9,6 +9,7 @@ import { ticketAuditFor } from './tickets.audit';
 import { findUserById } from '../users';
 import {
   Ticket,
+  TicketCategory,
   TicketHistoryEntry,
   TicketInvestigation,
   TicketStatus,
@@ -38,14 +39,27 @@ let nextTicketId = 1;
 let nextHistoryId = 1;
 let nextInvestigationId = 1;
 
+// Mismo catálogo que la migración 020, más una categoría inactiva para probar tickets viejos.
+const memoryCategories: TicketCategory[] = [
+  { id: 1, name: 'Problema en tienda', active: true, requiresProblemArea: false },
+  { id: 2, name: 'Activado', active: true, requiresProblemArea: false },
+  { id: 3, name: 'Armado', active: true, requiresProblemArea: false },
+  { id: 4, name: 'Garantía', active: true, requiresProblemArea: false },
+  { id: 5, name: 'Servicio', active: true, requiresProblemArea: false },
+  { id: 6, name: 'Otro', active: true, requiresProblemArea: true },
+  { id: 7, name: 'Red', active: false, requiresProblemArea: false },
+];
+
+const categoryExists = (id: number) => memoryCategories.some((c) => c.id === id);
+
 const ticketsMemoryRepository = {
-  async listCategories() {
-    return [
-      { id: 1, name: 'Acceso' },
-      { id: 2, name: 'Hardware' },
-      { id: 3, name: 'Software' },
-      { id: 4, name: 'Red' },
-    ];
+  async listCategories(): Promise<TicketCategory[]> {
+    return memoryCategories.map((c) => ({ ...c }));
+  },
+
+  async findCategory(id: number): Promise<TicketCategory | undefined> {
+    const category = memoryCategories.find((c) => c.id === id);
+    return category ? { ...category } : undefined;
   },
 
   async listPriorities() {
@@ -83,6 +97,8 @@ const ticketsMemoryRepository = {
       | 'title'
       | 'description'
       | 'categoryId'
+      | 'problemArea'
+      | 'problemAreaDetail'
       | 'createdBy'
       | 'storeLocation'
       | 'motorcycleModel'
@@ -96,7 +112,7 @@ const ticketsMemoryRepository = {
     if (aiValidation) {
       throw Errors.invalidState('La aplicación de IA requiere una transacción PostgreSQL.');
     }
-    if (![1, 2, 3, 4].includes(data.categoryId)) {
+    if (!categoryExists(data.categoryId)) {
       throw Errors.validation([
         {
           field: 'categoryId',
@@ -112,6 +128,8 @@ const ticketsMemoryRepository = {
       title: data.title,
       description: data.description,
       categoryId: data.categoryId,
+      problemArea: data.problemArea ?? null,
+      problemAreaDetail: data.problemAreaDetail ?? null,
       createdBy: data.createdBy,
       priorityId: null,
       status: 'Open',
@@ -239,7 +257,7 @@ const ticketsMemoryRepository = {
       );
     }
 
-    if (![1, 2, 3, 4].includes(ticket.categoryId)) {
+    if (!categoryExists(ticket.categoryId)) {
       throw Errors.validation([
         {
           field: 'categoryId',

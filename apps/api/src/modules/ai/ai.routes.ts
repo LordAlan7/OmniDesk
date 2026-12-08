@@ -664,7 +664,7 @@ aiRouter.post('/ai/ticket-suggestions/:id/apply', authenticate, requirePermissio
             // validan nuevamente al guardar"). La categoría pudo haberse eliminado
             // entre el `confirm` y el `apply`; en ese caso se rechaza con 409.
             const activeCategories = await listCategories();
-            const categoryExists = activeCategories.some((c) => c.id === confirmed.categoryId);
+            const categoryExists = activeCategories.some((c) => c.id === confirmed.categoryId && c.active);
             if (!categoryExists) {
                 throw Errors.invalidState('La categoría confirmada ya no existe en el catálogo. Vuelve a confirmar la sugerencia con una categoría válida.');
             }
@@ -682,6 +682,8 @@ aiRouter.post('/ai/ticket-suggestions/:id/apply', authenticate, requirePermissio
                 title: confirmed.title,
                 description: confirmed.description,
                 categoryId: confirmed.categoryId,
+                problemArea: confirmed.problemArea,
+                problemAreaDetail: confirmed.problemAreaDetail,
                 storeLocation: confirmed.storeLocation,
                 motorcycleModel: confirmed.motorcycleModel,
             }, user,

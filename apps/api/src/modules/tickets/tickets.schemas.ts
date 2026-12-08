@@ -1,10 +1,25 @@
 import { z } from 'zod';
 import { paginationSchema } from '../../shared/http';
 import { STRING_LIMITS, MESSAGES } from '../../shared/validation';
-import { PRIORITIES, TICKET_STATUSES } from './tickets.types';
+import {
+  PRIORITIES,
+  PROBLEM_AREA_DETAIL_MAX,
+  PROBLEM_AREA_NAMES,
+  TICKET_STATUSES,
+} from './tickets.types';
 import { vinSchema } from '../inventory';
 
 const priorityIds = Object.keys(PRIORITIES).map(Number);
+
+// Sistema afectado: si es obligatorio lo decide el servicio según la categoría elegida.
+const problemAreaSchema = z.enum(PROBLEM_AREA_NAMES, {
+  message: MESSAGES.invalidEnum('problemArea', PROBLEM_AREA_NAMES),
+});
+const problemAreaDetailSchema = z
+  .string()
+  .trim()
+  .min(1, MESSAGES.required('El detalle del sistema afectado'))
+  .max(PROBLEM_AREA_DETAIL_MAX, MESSAGES.tooLong('El detalle del sistema afectado', PROBLEM_AREA_DETAIL_MAX));
 
 // ──────────────────────────────────────────────────────────────────────────────
 // NUEVOS LÍMITES PARA FR-010
@@ -28,6 +43,8 @@ export const createTicketSchema = z
       .number()
       .int()
       .positive(MESSAGES.positiveInt('categoryId')),
+    problemArea: problemAreaSchema.optional(),
+    problemAreaDetail: problemAreaDetailSchema.optional(),
 
     // NUEVOS CAMPOS FR-010:
     storeLocation: z
@@ -80,6 +97,8 @@ export const updateTicketSchema = z
       .int()
       .positive(MESSAGES.positiveInt('categoryId'))
       .optional(),
+    problemArea: problemAreaSchema.optional(),
+    problemAreaDetail: problemAreaDetailSchema.optional(),
     version: z
       .number()
       .int()
@@ -204,6 +223,8 @@ export const categoryUpdateSchema = z
       .number()
       .int()
       .positive(MESSAGES.positiveInt('categoryId')),
+    problemArea: problemAreaSchema.optional(),
+    problemAreaDetail: problemAreaDetailSchema.optional(),
   })
   .strict();
 

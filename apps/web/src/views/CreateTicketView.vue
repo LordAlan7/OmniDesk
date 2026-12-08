@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ApiError } from '../services/api'
 import { suggestTicketFields, type TicketSuggestion } from '../services/aiAssistant'
 import {
+  OTHER_PROBLEM_AREA,
   createTicket,
   getCategories,
+  getProblemAreas,
   type Category,
+  type ProblemArea,
 } from '../services/tickets'
 
 // Estados de la interfaz
@@ -16,7 +19,11 @@ const successId = ref<number | null>(null)
 
 // Categorías
 const categories = ref<Category[]>([])
+const problemAreas = ref<ProblemArea[]>([])
 const loadingCategories = ref(true)
+
+// Solo las categorías activas se pueden elegir; las del catálogo anterior se ocultan.
+const activeCategories = computed(() => categories.value.filter(c => c.active))
 
 // Estados de la IA
 const generatingAI = ref(false)
@@ -28,15 +35,30 @@ const form = reactive({
   title: '',
   description: '',
   categoryId: 0,
+  problemArea: '',
+  problemAreaDetail: '',
   storeLocation: '',
   motorcycleModel: '',
 })
+
+// "Otro" pide el sistema afectado de la moto; si el sistema es "Otro", también un detalle.
+const requiresProblemArea = computed(
+  () => categories.value.find(c => c.id === form.categoryId)?.requiresProblemArea ?? false,
+)
+const requiresProblemAreaDetail = computed(
+  () => requiresProblemArea.value && form.problemArea === OTHER_PROBLEM_AREA,
+)
+const selectedProblemAreaHint = computed(
+  () => problemAreas.value.find(a => a.name === form.problemArea)?.hint ?? '',
+)
 
 // Errores individuales
 const fieldErrors = reactive({
   title: '',
   description: '',
   categoryId: '',
+  problemArea: '',
+  problemAreaDetail: '',
   storeLocation: '',
   motorcycleModel: '',
 })
@@ -56,8 +78,12 @@ async function loadCategories() {
   error.value = ''
 
   try {
-    const response = await getCategories()
-    categories.value = response.data
+    const [categoriesResponse, problemAreasResponse] = await Promise.all([
+      getCategories(),
+      getProblemAreas(),
+    ])
+    categories.value = categoriesResponse.data
+    problemAreas.value = problemAreasResponse.data
   } catch {
     error.value =
       'No se pudieron cargar las categorías. Intenta nuevamente.'
@@ -84,6 +110,16 @@ function validate(): boolean {
     form.categoryId > 0
       ? ''
       : 'Selecciona una categoría.'
+
+  fieldErrors.problemArea =
+    !requiresProblemArea.value || form.problemArea
+      ? ''
+      : 'Selecciona el sistema afectado de la motocicleta.'
+
+  fieldErrors.problemAreaDetail =
+    !requiresProblemAreaDetail.value || form.problemAreaDetail.trim()
+      ? ''
+      : 'Describe brevemente el sistema afectado.'
 
   fieldErrors.storeLocation =
     form.storeLocation.trim()
@@ -136,6 +172,8 @@ function resetForm() {
   form.title = ''
   form.description = ''
   form.categoryId = 0
+  form.problemArea = ''
+  form.problemAreaDetail = ''
   form.storeLocation = ''
   form.motorcycleModel = ''
   vehicleVin.value = ''
@@ -153,6 +191,26 @@ function createAnotherTicket() {
 }
 
 // --- LÓGICA DE LA IA ---
+
+/** Traduce el sistema que sugiere la IA al catálogo de sistemas afectados. */
+const AI_PROBLEM_AREAS: Record<string, string> = {
+  motor: 'Motor',
+  lubricacion: 'Motor',
+  enfriamiento: 'Motor',
+  'sistema electrico': 'Sistema eléctrico',
+  frenos: 'Frenos',
+  suspension: 'Suspensión y dirección',
+  transmision: 'Transmisión',
+  carroceria: 'Carrocería y accesorios',
+  accesorios: 'Carrocería y accesorios',
+}
+
+function problemAreaFromAI(name: string | null | undefined): string | null {
+  if (!name) return null
+  const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+  const area = AI_PROBLEM_AREAS[key]
+  return area && problemAreas.value.some(a => a.name === area) ? area : null
+}
 
 async function handleAISuggestion() {
   console.log('¡Hice clic en el botón de IA!', form.description)
@@ -184,10 +242,13 @@ function applyAISuggestion() {
   if (aiSuggestion.value.storeLocation) form.storeLocation = aiSuggestion.value.storeLocation
   if (aiSuggestion.value.motorcycleModel) form.motorcycleModel = aiSuggestion.value.motorcycleModel
   
-  // Buscamos la categoría por nombre
-  if (aiSuggestion.value.categoryName) {
-    const cat = categories.value.find(c => c.name.toLowerCase().includes(aiSuggestion.value!.categoryName!.toLowerCase()))
-    if (cat) form.categoryId = cat.id
+  // La IA sugiere el sistema de la moto, no la categoría del ticket. Solo se usa para llenar
+  // "Otro" + sistema afectado cuando el usuario aún no eligió otra categoría.
+  const area = problemAreaFromAI(aiSuggestion.value.categoryName)
+  const other = activeCategories.value.find(c => c.requiresProblemArea)
+  if (area && other && (form.categoryId === 0 || form.categoryId === other.id)) {
+    form.categoryId = other.id
+    form.problemArea = area
   }
   
   aiSuggestion.value = null // Cerramos el panel
@@ -214,6 +275,10 @@ async function submit() {
       title: form.title.trim(),
       description: form.description.trim(),
       categoryId: form.categoryId,
+      problemArea: requiresProblemArea.value ? form.problemArea : undefined,
+      problemAreaDetail: requiresProblemAreaDetail.value
+        ? form.problemAreaDetail.trim()
+        : undefined,
       storeLocation: form.storeLocation.trim(),
       motorcycleModel: form.motorcycleModel.trim(),
       // Paso 10: se envía solo si la moto vino de la consulta de inventario.
@@ -391,7 +456,7 @@ onMounted(() => {
             <ul style="font-size: 14px; margin-bottom: 16px; padding-left: 20px; line-height: 1.6;">
               <li><strong>Título:</strong> {{ aiSuggestion.title }}</li>
               <li><strong>Descripción:</strong> {{ aiSuggestion.description }}</li>
-              <li><strong>Categoría:</strong> {{ aiSuggestion.categoryName || 'No detectada' }}</li>
+              <li><strong>Sistema afectado:</strong> {{ aiSuggestion.categoryName || 'No detectado' }}</li>
               <li v-if="aiSuggestion.storeLocation"><strong>Ubicación:</strong> {{ aiSuggestion.storeLocation }}</li>
               <li v-if="aiSuggestion.motorcycleModel"><strong>Motocicleta:</strong> {{ aiSuggestion.motorcycleModel }}</li>
             </ul>
@@ -421,7 +486,7 @@ onMounted(() => {
                 :aria-describedby="fieldErrors.categoryId ? 'categoryId-error' : undefined"
               >
                 <option :value="0" disabled>Selecciona una categoría</option>
-                <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+                <option v-for="cat in activeCategories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
               </select>
               <span v-if="fieldErrors.categoryId" id="categoryId-error" class="error-text">{{ fieldErrors.categoryId }}</span>
             </div>
@@ -458,6 +523,41 @@ onMounted(() => {
                 :aria-describedby="fieldErrors.motorcycleModel ? 'motorcycleModel-error' : undefined"
               />
               <span v-if="fieldErrors.motorcycleModel" id="motorcycleModel-error" class="error-text">{{ fieldErrors.motorcycleModel }}</span>
+            </div>
+          </div>
+
+          <!-- Sistema afectado: solo para la categoría "Otro" -->
+          <div v-if="requiresProblemArea" class="form-row problem-area-row" data-testid="problem-area">
+            <div class="form-group">
+              <label for="problemArea">Sistema afectado *</label>
+              <select
+                id="problemArea"
+                v-model="form.problemArea"
+                :disabled="saving"
+                :aria-invalid="!!fieldErrors.problemArea"
+                :aria-describedby="fieldErrors.problemArea ? 'problemArea-error' : (selectedProblemAreaHint ? 'problemArea-hint' : undefined)"
+              >
+                <option value="" disabled>Selecciona el sistema</option>
+                <option v-for="area in problemAreas" :key="area.name" :value="area.name">{{ area.name }}</option>
+              </select>
+              <span v-if="fieldErrors.problemArea" id="problemArea-error" class="error-text">{{ fieldErrors.problemArea }}</span>
+              <span v-else-if="selectedProblemAreaHint" id="problemArea-hint" class="hint-text">{{ selectedProblemAreaHint }}</span>
+            </div>
+
+            <div v-if="requiresProblemAreaDetail" class="form-group problem-area-detail">
+              <label for="problemAreaDetail">¿Qué sistema? *</label>
+              <input
+                id="problemAreaDetail"
+                v-model="form.problemAreaDetail"
+                type="text"
+                maxlength="200"
+                autocomplete="off"
+                placeholder="Ej. Alarma, inmovilizador, velocímetro"
+                :disabled="saving"
+                :aria-invalid="!!fieldErrors.problemAreaDetail"
+                :aria-describedby="fieldErrors.problemAreaDetail ? 'problemAreaDetail-error' : undefined"
+              />
+              <span v-if="fieldErrors.problemAreaDetail" id="problemAreaDetail-error" class="error-text">{{ fieldErrors.problemAreaDetail }}</span>
             </div>
           </div>
 
@@ -592,6 +692,17 @@ textarea {
   font-size: 12px;
   margin-top: 2px;
   line-height: 1.4;
+}
+
+.hint-text {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.problem-area-row .problem-area-detail {
+  grid-column: span 2;
 }
 
 .error-box {
@@ -746,6 +857,10 @@ textarea {
 @media (max-width: 768px) {
   .form-row {
     grid-template-columns: 1fr;
+  }
+
+  .problem-area-row .problem-area-detail {
+    grid-column: auto;
   }
 
   .card {

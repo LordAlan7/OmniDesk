@@ -12,7 +12,7 @@ import { recordAuditInTransaction } from '../audit';
 import { ticketAuditFor } from './tickets.audit';
 import type { TicketFilter } from './tickets.repository';
 import { notifyInTransaction } from '../notifications';
-import type { SaveContext } from './tickets.types';
+import type { SaveContext, TicketCategory } from './tickets.types';
 import type {
   Ticket,
   TicketHistoryEntry,
@@ -24,6 +24,8 @@ interface TicketRow {
   title: string;
   description: string;
   category_id: number;
+  problem_area: Ticket['problemArea'];
+  problem_area_detail: string | null;
   priority_id: number | null;
   status: Ticket['status'];
   created_by: number;
@@ -83,6 +85,8 @@ function toTicket(row: TicketRow): Ticket {
     title: row.title,
     description: row.description,
     categoryId: row.category_id,
+    problemArea: row.problem_area ?? null,
+    problemAreaDetail: row.problem_area_detail ?? null,
     priorityId: row.priority_id,
     status: row.status,
     createdBy: row.created_by,
@@ -125,17 +129,25 @@ function toInvestigation(
 }
 
 export const postgresTicketsRepository = {
-  async listCategories(): Promise<
-    { id: number; name: string }[]
-  > {
-    const result = await getPool().query<{
-      id: number;
-      name: string;
-    }>(
-      'SELECT id, name FROM ticket_categories ORDER BY id',
+  async listCategories(): Promise<TicketCategory[]> {
+    const result = await getPool().query<TicketCategory>(
+      `SELECT id, name, active, requires_problem_area AS "requiresProblemArea"
+       FROM ticket_categories
+       ORDER BY active DESC, sort_order, id`,
     );
 
     return result.rows;
+  },
+
+  async findCategory(id: number): Promise<TicketCategory | undefined> {
+    const result = await getPool().query<TicketCategory>(
+      `SELECT id, name, active, requires_problem_area AS "requiresProblemArea"
+       FROM ticket_categories
+       WHERE id = $1`,
+      [id],
+    );
+
+    return result.rows[0];
   },
 
   async listPriorities(): Promise<
@@ -171,6 +183,8 @@ export const postgresTicketsRepository = {
       | 'title'
       | 'description'
       | 'categoryId'
+      | 'problemArea'
+      | 'problemAreaDetail'
       | 'createdBy'
       | 'storeLocation'
       | 'motorcycleModel'
@@ -198,9 +212,11 @@ export const postgresTicketsRepository = {
            vehicle_model_id,
            vehicle_brand,
            vehicle_model,
-           vehicle_year
+           vehicle_year,
+           problem_area,
+           problem_area_detail
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING *`,
         [
           data.title,
@@ -214,6 +230,8 @@ export const postgresTicketsRepository = {
           data.vehicleBrand ?? null,
           data.vehicleModel ?? null,
           data.vehicleYear ?? null,
+          data.problemArea ?? null,
+          data.problemAreaDetail ?? null,
         ],
       );
 
@@ -367,6 +385,8 @@ export const postgresTicketsRepository = {
              vehicle_brand = $21,
              vehicle_model = $22,
              vehicle_year = $23,
+             problem_area = $24,
+             problem_area_detail = $25,
              updated_at = clock_timestamp(),
              version = version + 1
          WHERE id = $11 AND version = $12
@@ -395,6 +415,8 @@ export const postgresTicketsRepository = {
           ticket.vehicleBrand ?? null,
           ticket.vehicleModel ?? null,
           ticket.vehicleYear ?? null,
+          ticket.problemArea ?? null,
+          ticket.problemAreaDetail ?? null,
         ],
       );
 

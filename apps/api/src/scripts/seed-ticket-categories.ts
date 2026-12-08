@@ -4,24 +4,34 @@ async function main(): Promise<void> {
   const pool = getPool();
 
   try {
+    // Mismo catálogo que la migración 020. Requiere esa migración (columnas active,
+    // requires_problem_area y sort_order).
     const categories = [
-      'Ensamblado',
+      'Problema en tienda',
       'Activado',
-      'Problema de tienda',
+      'Armado',
+      'Garantía',
+      'Servicio',
+      'Otro',
     ];
 
     await pool.query(
-      `INSERT INTO ticket_categories (name)
-       SELECT unnest($1::text[])
-       ON CONFLICT (name) DO NOTHING`,
+      `INSERT INTO ticket_categories (name, active, requires_problem_area, sort_order)
+       SELECT name, TRUE, name = 'Otro', ord::int
+       FROM unnest($1::text[]) WITH ORDINALITY AS c(name, ord)
+       ON CONFLICT (name) DO UPDATE
+         SET active = TRUE,
+             requires_problem_area = EXCLUDED.requires_problem_area,
+             sort_order = EXCLUDED.sort_order`,
       [categories],
     );
 
     const result = await pool.query<{
       id: number;
       name: string;
+      active: boolean;
     }>(
-      'SELECT id, name FROM ticket_categories ORDER BY id',
+      'SELECT id, name, active FROM ticket_categories ORDER BY active DESC, sort_order, id',
     );
 
     console.table(result.rows);

@@ -23,6 +23,9 @@ import {
 } from '../users';
 import { TicketFilter, ticketsRepository } from './tickets.repository';
 import {
+  PROBLEM_AREAS,
+  PROBLEM_AREA_NAMES,
+  ProblemArea,
   Ticket,
   TicketHistoryEntry,
   TicketInvestigation,
@@ -39,6 +42,70 @@ const creations = new Map<
 export async function listCategories() {
   return ticketsRepository.listCategories();
 }
+
+export function listProblemAreas() {
+  return PROBLEM_AREAS.map((area) => ({ ...area }));
+}
+
+interface Classification {
+  categoryId: number;
+  problemArea: ProblemArea | null;
+  problemAreaDetail: string | null;
+}
+
+/**
+ * Valida la categoría elegida y normaliza el sistema afectado:
+ * - La categoría debe existir y estar activa (las del catálogo viejo ya no se pueden elegir).
+ * - Si la categoría lo exige ("Otro"), el sistema afectado es obligatorio; si es "Otro", también su detalle.
+ * - Si no lo exige, el sistema afectado se descarta.
+ */
+async function classify(
+  categoryId: number,
+  problemArea: string | undefined,
+  problemAreaDetail: string | undefined,
+): Promise<Classification> {
+  const category = await ticketsRepository.findCategory(categoryId);
+
+  if (!category || !category.active) {
+    throw Errors.validation([
+      { field: 'categoryId', message: 'La categoría seleccionada no existe o ya no está disponible.' },
+    ]);
+  }
+
+  if (!category.requiresProblemArea) {
+    return { categoryId, problemArea: null, problemAreaDetail: null };
+  }
+
+  // La ruta ya valida contra el catálogo; esto cubre a quien llama sin pasar por ella (p. ej. la IA).
+  if (!problemArea || !(PROBLEM_AREA_NAMES as readonly string[]).includes(problemArea)) {
+    throw Errors.validation([
+      { field: 'problemArea', message: 'Selecciona el sistema afectado de la motocicleta.' },
+    ]);
+  }
+
+  if (problemArea === 'Otro' && !problemAreaDetail) {
+    throw Errors.validation([
+      { field: 'problemAreaDetail', message: 'Describe brevemente el sistema afectado.' },
+    ]);
+  }
+
+  return {
+    categoryId,
+    problemArea: problemArea as ProblemArea,
+    problemAreaDetail: problemArea === 'Otro' ? (problemAreaDetail ?? null) : null,
+  };
+}
+
+const sameClassification = (ticket: Ticket, c: Classification) =>
+  ticket.categoryId === c.categoryId &&
+  (ticket.problemArea ?? null) === c.problemArea &&
+  (ticket.problemAreaDetail ?? null) === c.problemAreaDetail;
+
+const classificationOf = (ticket: Ticket): Classification => ({
+  categoryId: ticket.categoryId,
+  problemArea: ticket.problemArea ?? null,
+  problemAreaDetail: ticket.problemAreaDetail ?? null,
+});
 
 export async function listPriorities() {
   return ticketsRepository.listPriorities();
@@ -173,6 +240,8 @@ export async function createTicket(
     title: string;
     description: string;
     categoryId: number;
+    problemArea?: string;
+    problemAreaDetail?: string;
     storeLocation: string;
     motorcycleModel?: string;
     vehicleVin?: string;
@@ -184,6 +253,12 @@ export async function createTicket(
   if (!can(user, PERMISSIONS.TICKETS_CREATE)) {
     throw Errors.forbidden();
   }
+
+  const classification = await classify(
+    data.categoryId,
+    data.problemArea,
+    data.problemAreaDetail,
+  );
 
   // Se valida antes de consultar la caché de idempotencia para no abrir una carrera.
   const vehicle = data.vehicleVin
@@ -210,7 +285,7 @@ export async function createTicket(
   const input = {
     title: data.title,
     description: data.description,
-    categoryId: data.categoryId,
+    ...classification,
     storeLocation: data.storeLocation ?? null,
     motorcycleModel: vehicle
       ? `${vehicle.vehicleBrand} ${vehicle.vehicleModel}`
@@ -705,7 +780,11 @@ export async function eligibleTechnicians(
 
 export async function updateCategory(
   id: number,
-  categoryId: number,
+  input: {
+    categoryId: number;
+    problemArea?: ProblemArea;
+    problemAreaDetail?: string;
+  },
   user: AuthUser,
 ): Promise<Ticket> {
   if (
@@ -722,19 +801,21 @@ export async function updateCategory(
   const ticket = await getTicketForUser(id, user);
   canReclassify(ticket);
 
-  if (ticket.categoryId === categoryId) {
+  const next = await classify(input.categoryId, input.problemArea, input.problemAreaDetail);
+
+  if (sameClassification(ticket, next)) {
     return ticket;
   }
 
-  const from = ticket.categoryId;
-  ticket.categoryId = categoryId;
+  const from = classificationOf(ticket);
+  Object.assign(ticket, next);
 
   return saveWithHistory(ticket, [
     {
       actorId: user.id,
       action: 'category_changed',
       from,
-      to: categoryId,
+      to: next,
     },
   ]);
 }
@@ -837,6 +918,8 @@ export async function updateTicket(
     title?: string;
     description?: string;
     categoryId?: number;
+    problemArea?: ProblemArea;
+    problemAreaDetail?: string;
     version: number;
   },
   user: AuthUser,
@@ -861,7 +944,29 @@ export async function updateTicket(
     );
   }
 
-  const { version: _version, ...changes } = patch;
+  const {
+    version: _version,
+    categoryId,
+    problemArea,
+    problemAreaDetail,
+    ...changes
+  } = patch;
+
+  // Solo se revalida la clasificación si se tocó: un ticket viejo con categoría inactiva
+  // puede seguir editando su título o descripción.
+  if (categoryId !== undefined || problemArea !== undefined || problemAreaDetail !== undefined) {
+    // Sin cambio de categoría, lo que no venga en el patch conserva su valor actual.
+    const keep = categoryId === undefined || categoryId === ticket.categoryId;
+    Object.assign(
+      ticket,
+      await classify(
+        categoryId ?? ticket.categoryId,
+        problemArea ?? (keep ? (ticket.problemArea ?? undefined) : undefined),
+        problemAreaDetail ?? (keep ? (ticket.problemAreaDetail ?? undefined) : undefined),
+      ),
+    );
+  }
+
   Object.assign(ticket, changes);
 
   return saveWithHistory(ticket, [

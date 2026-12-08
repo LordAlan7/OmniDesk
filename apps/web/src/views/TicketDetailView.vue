@@ -21,6 +21,9 @@ import {
   runTransition,
   assignTechnician,
   getCategories,
+  getProblemAreas,
+  OTHER_PROBLEM_AREA,
+  type ProblemArea,
   changeTicketCategory,
   updateBusinessInformation,
   listInvestigations,
@@ -137,7 +140,26 @@ const attachmentSuccess = ref('')
 const selectedFile = ref<File | null>(null)
 
 const categories = ref<Category[]>([])
+const problemAreas = ref<ProblemArea[]>([])
 const categoryId = ref(0)
+const problemArea = ref('')
+const problemAreaDetail = ref('')
+// Al reclasificar solo se ofrecen las activas, más la actual aunque sea del catálogo anterior.
+const selectableCategories = computed(() =>
+  categories.value.filter(item => item.active || item.id === ticket.value?.categoryId),
+)
+const editRequiresProblemArea = computed(
+  () => categories.value.find(item => item.id === categoryId.value)?.requiresProblemArea ?? false,
+)
+const editRequiresProblemAreaDetail = computed(
+  () => editRequiresProblemArea.value && problemArea.value === OTHER_PROBLEM_AREA,
+)
+const classificationUnchanged = computed(() =>
+  !!ticket.value &&
+  categoryId.value === ticket.value.categoryId &&
+  (editRequiresProblemArea.value ? problemArea.value : '') === (ticket.value.problemArea ?? '') &&
+  (editRequiresProblemAreaDetail.value ? problemAreaDetail.value.trim() : '') === (ticket.value.problemAreaDetail ?? ''),
+)
 const storeLocation = ref('')
 const motorcycleModel = ref('')
 const editingInformation = ref(false)
@@ -439,6 +461,7 @@ async function loadTicket() {
     await loadHistory(id, sequence)
     await loadInvestigations(id, sequence)
     await loadAttachments(id)
+    await loadClassificationCatalog()
   } catch (cause) {
     if (sequence !== loadSequence) return
     if (await handleAccessError(cause)) return
@@ -626,6 +649,17 @@ async function submitClose() {
   }
 }
 
+/** Catálogos para mostrar el nombre de la categoría; si fallan, la vista sigue funcionando. */
+async function loadClassificationCatalog() {
+  try {
+    const [categoriesResult, areasResult] = await Promise.all([getCategories(), getProblemAreas()])
+    categories.value = categoriesResult.data
+    problemAreas.value = areasResult.data
+  } catch {
+    // Se muestra "#id" como antes; al editar se vuelve a intentar.
+  }
+}
+
 async function openInformation() {
   if (!ticket.value || saving.value || loadingInformation.value || !canEditInformation.value) return
   const sequence = loadSequence
@@ -633,10 +667,13 @@ async function openInformation() {
   informationError.value = ''
   informationSuccess.value = ''
   try {
-    const result = await getCategories()
+    const [result, areasResult] = await Promise.all([getCategories(), getProblemAreas()])
     if (sequence !== loadSequence || !ticket.value) return
     categories.value = result.data
+    problemAreas.value = areasResult.data
     categoryId.value = ticket.value.categoryId
+    problemArea.value = ticket.value.problemArea ?? ''
+    problemAreaDetail.value = ticket.value.problemAreaDetail ?? ''
     storeLocation.value = ticket.value.storeLocation ?? ''
     motorcycleModel.value = ticket.value.motorcycleModel ?? ''
     editingInformation.value = true
@@ -652,8 +689,16 @@ async function saveInformation(kind: 'category' | 'business') {
   if (!ticket.value || saving.value || !canEditInformation.value) return
   informationError.value = ''
   informationSuccess.value = ''
-  if (kind === 'category' && !categories.value.some(item => item.id === categoryId.value)) {
+  if (kind === 'category' && !categories.value.some(item => item.id === categoryId.value && item.active)) {
     informationError.value = 'Selecciona una categoría válida.'
+    return
+  }
+  if (kind === 'category' && editRequiresProblemArea.value && !problemArea.value) {
+    informationError.value = 'Selecciona el sistema afectado de la motocicleta.'
+    return
+  }
+  if (kind === 'category' && editRequiresProblemAreaDetail.value && !problemAreaDetail.value.trim()) {
+    informationError.value = 'Describe brevemente el sistema afectado.'
     return
   }
   if (kind === 'business' && (!storeLocation.value.trim() || !motorcycleModel.value.trim())) {
@@ -666,7 +711,11 @@ async function saveInformation(kind: 'category' | 'business') {
   let committed = false
   try {
     if (kind === 'category') {
-      await changeTicketCategory(current.id, categoryId.value)
+      await changeTicketCategory(current.id, {
+        categoryId: categoryId.value,
+        problemArea: editRequiresProblemArea.value ? problemArea.value : undefined,
+        problemAreaDetail: editRequiresProblemAreaDetail.value ? problemAreaDetail.value.trim() : undefined,
+      })
     } else {
       await updateBusinessInformation(current.id, {
         storeLocation: storeLocation.value.trim(),
@@ -1095,6 +1144,9 @@ watch(
         <section class="card" :aria-busy="saving || loadingInformation">
           <h2>Clasificación e información comercial</h2>
           <p>Categoría: {{ categories.find(item => item.id === ticket?.categoryId)?.name ?? `#${ticket.categoryId}` }}</p>
+          <p v-if="ticket.problemArea" data-testid="ticket-problem-area">
+            Sistema afectado: {{ ticket.problemArea }}<template v-if="ticket.problemAreaDetail"> ({{ ticket.problemAreaDetail }})</template>
+          </p>
           <p>Tienda o ubicación: {{ ticket.storeLocation || 'Sin registrar' }}</p>
           <p>Modelo de motocicleta: {{ ticket.motorcycleModel || 'Sin registrar' }}</p>
           <p v-if="informationError" class="error" role="alert">{{ informationError }}</p>
@@ -1106,9 +1158,25 @@ watch(
             <form @submit.prevent="saveInformation('category')">
               <label for="ticket-category">Categoría</label>
               <select id="ticket-category" v-model="categoryId" required :disabled="saving">
-                <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+                <option
+                  v-for="category in selectableCategories"
+                  :key="category.id"
+                  :value="category.id"
+                  :disabled="!category.active"
+                >{{ category.name }}{{ category.active ? '' : ' (ya no disponible)' }}</option>
               </select>
-              <button :disabled="saving || categoryId === ticket.categoryId">Guardar categoría</button>
+              <template v-if="editRequiresProblemArea">
+                <label for="ticket-problem-area">Sistema afectado *</label>
+                <select id="ticket-problem-area" v-model="problemArea" required :disabled="saving">
+                  <option value="" disabled>Selecciona el sistema</option>
+                  <option v-for="area in problemAreas" :key="area.name" :value="area.name">{{ area.name }}</option>
+                </select>
+              </template>
+              <template v-if="editRequiresProblemAreaDetail">
+                <label for="ticket-problem-area-detail">¿Qué sistema? *</label>
+                <input id="ticket-problem-area-detail" v-model="problemAreaDetail" required maxlength="200" :disabled="saving" />
+              </template>
+              <button :disabled="saving || classificationUnchanged">Guardar categoría</button>
             </form>
             <form @submit.prevent="saveInformation('business')">
               <label for="ticket-store">Tienda o ubicación *</label>

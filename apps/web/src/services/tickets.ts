@@ -20,6 +20,9 @@ export interface Ticket {
   vehicleModel?: string | null
   vehicleYear?: number | null
   categoryId: number
+  /** Sistema afectado; solo en tickets de categoría "Otro". */
+  problemArea?: string | null
+  problemAreaDetail?: string | null
   priorityId: number | null
   status: TicketStatus
   createdBy: number
@@ -283,12 +286,26 @@ export async function addProgressUpdate(
 export interface Category {
   id: number
   name: string
+  /** Las inactivas solo sirven para mostrar el nombre en tickets viejos. */
+  active: boolean
+  /** true en "Otro": se debe elegir el sistema afectado. */
+  requiresProblemArea: boolean
 }
+
+export interface ProblemArea {
+  name: string
+  hint: string
+}
+
+/** Valor de problemArea que además exige escribir un detalle. */
+export const OTHER_PROBLEM_AREA = 'Otro'
 
 export interface CreateTicketPayload {
   title: string
   description: string
   categoryId: number
+  problemArea?: string
+  problemAreaDetail?: string
   storeLocation: string
   motorcycleModel: string
   /** Paso 10: VIN opcional; el backend lo valida contra inventario y guarda la copia mínima. */
@@ -305,6 +322,8 @@ export const TICKET_PRIORITIES = [
 
 export const getCategories = () => apiRequest<Category[]>('/ticket-categories')
 
+export const getProblemAreas = () => apiRequest<ProblemArea[]>('/ticket-problem-areas')
+
 export async function createTicket(payload: CreateTicketPayload) {
   const idempotencyKey = crypto.randomUUID()
 
@@ -317,10 +336,13 @@ export async function createTicket(payload: CreateTicketPayload) {
   })
 }
 
-export async function changeTicketCategory(id: number, categoryId: number): Promise<void> {
+export async function changeTicketCategory(
+  id: number,
+  input: { categoryId: number; problemArea?: string; problemAreaDetail?: string },
+): Promise<void> {
   await apiRequest(`/tickets/${id}/category`, {
     method: 'PATCH',
-    body: JSON.stringify({ categoryId }),
+    body: JSON.stringify(input),
   })
 }
 

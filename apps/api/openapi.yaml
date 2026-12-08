@@ -106,9 +106,12 @@ paths:
     get:
       tags: [Tickets]
       summary: Categorías de ticket
+      description: >-
+        Devuelve también las categorías inactivas (catálogo anterior) para mostrar el nombre en tickets
+        viejos; solo las activas se pueden elegir al crear o reclasificar.
       responses:
         '200':
-          description: Lista de categorías
+          description: Lista de categorías (activas primero)
           content:
             application/json:
               schema:
@@ -119,8 +122,34 @@ paths:
                     items:
                       type: object
                       properties:
-                        id: { type: integer, example: 2 }
-                        name: { type: string, example: Hardware }
+                        id: { type: integer, example: 6 }
+                        name: { type: string, example: Otro }
+                        active: { type: boolean, example: true }
+                        requiresProblemArea:
+                          type: boolean
+                          example: true
+                          description: Si es true, el ticket debe indicar `problemArea`.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /ticket-problem-areas:
+    get:
+      tags: [Tickets]
+      summary: Sistemas afectados de la moto (para la categoría "Otro")
+      responses:
+        '200':
+          description: Catálogo fijo de sistemas afectados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { $ref: '#/components/schemas/ProblemArea' }
+                        hint: { type: string, example: 'Balatas, discos, líquido, ABS' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /tickets:
@@ -580,15 +609,33 @@ components:
       pattern: '^[A-HJ-NPR-Za-hj-npr-z0-9]{17}$'
       example: LZSPCKLA8N8000003
 
+    ProblemArea:
+      type: string
+      enum:
+        - Motor
+        - Sistema eléctrico
+        - Frenos
+        - Suspensión y dirección
+        - Transmisión
+        - Combustible y escape
+        - Llantas y rines
+        - Carrocería y accesorios
+        - Otro
+
     CreateTicket:
       type: object
       required: [title, description, categoryId, storeLocation]
       additionalProperties: false
-      description: Debe incluir `vehicleVin` o `motorcycleModel`.
+      description: >-
+        Debe incluir `vehicleVin` o `motorcycleModel`. Si la categoría tiene `requiresProblemArea`
+        ("Otro"), `problemArea` es obligatorio, y si es "Otro" también `problemAreaDetail`.
+        En las demás categorías ambos se ignoran.
       properties:
         title: { type: string, minLength: 3, maxLength: 200, example: Falla de arranque en frío }
         description: { type: string, minLength: 1, maxLength: 5000, example: La moto no enciende por la mañana }
-        categoryId: { type: integer, minimum: 1, example: 2 }
+        categoryId: { type: integer, minimum: 1, example: 6, description: Debe ser una categoría activa }
+        problemArea: { $ref: '#/components/schemas/ProblemArea' }
+        problemAreaDetail: { type: string, minLength: 1, maxLength: 200 }
         storeLocation: { type: string, minLength: 1, maxLength: 200, example: Sucursal Centro }
         motorcycleModel: { type: string, minLength: 1, maxLength: 200 }
         vehicleVin: { $ref: '#/components/schemas/Vin' }
@@ -600,6 +647,10 @@ components:
         title: { type: string }
         description: { type: string }
         categoryId: { type: integer }
+        problemArea:
+          allOf: [{ $ref: '#/components/schemas/ProblemArea' }]
+          nullable: true
+        problemAreaDetail: { type: string, nullable: true }
         priorityId: { type: integer, nullable: true }
         status: { $ref: '#/components/schemas/TicketStatus' }
         createdBy: { type: integer }

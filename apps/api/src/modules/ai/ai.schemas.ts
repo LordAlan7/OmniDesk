@@ -138,6 +138,9 @@ export const aiTicketSuggestionConfirmSchema = z
       .min(10, 'La descripción debe tener al menos 10 caracteres.')
       .max(2000, 'La descripción no puede exceder 2000 caracteres.'),
     categoryId: z.coerce.number().int().positive().nullable(),
+    // Obligatorio solo si la categoría es "Otro"; lo valida el módulo de tickets al aplicar.
+    problemArea: z.string().trim().min(1).max(60).optional(),
+    problemAreaDetail: z.string().trim().min(1).max(200).optional(),
     storeLocation: z
       .string()
       .trim()

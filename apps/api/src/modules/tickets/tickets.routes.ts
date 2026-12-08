@@ -209,8 +209,8 @@ ticketsRouter.get('/tickets/:id/eligible-technicians', authenticate, async (req,
 
 ticketsRouter.patch('/tickets/:id/category', authenticate, async (req, res, next) => {
   try {
-    const { categoryId } = categoryUpdateSchema.parse(req.body);
-    ok(res, await service.updateCategory(parseId(req.params.id), categoryId, currentUser(req)));
+    const body = categoryUpdateSchema.parse(req.body);
+    ok(res, await service.updateCategory(parseId(req.params.id), body, currentUser(req)));
   } catch (err) {
     next(err);
   }

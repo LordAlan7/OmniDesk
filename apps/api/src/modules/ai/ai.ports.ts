@@ -29,6 +29,9 @@ export interface AiCreateTicketInput {
   title: string;
   description: string;
   categoryId: number;
+  /** Sistema afectado; el módulo de tickets lo exige y valida cuando la categoría es "Otro". */
+  problemArea?: string;
+  problemAreaDetail?: string;
   storeLocation: string;
   motorcycleModel?: string;
   vehicleVin?: string;
@@ -50,7 +53,7 @@ export interface AiInvestigationInput {
 
 export interface TicketsPort {
   getTicketForUser(id: number, user: AuthUser): Promise<AiTicketView>;
-  listCategories(): Promise<{ id: number; name: string }[]>;
+  listCategories(): Promise<{ id: number; name: string; active: boolean }[]>;
   createTicket(
     data: AiCreateTicketInput,
     user: AuthUser,

@@ -20,11 +20,46 @@ export const PRIORITIES: Record<number, string> = {
   4: 'Critical',
 };
 
+/**
+ * Sistema afectado de la moto. Solo se captura cuando la categoría lo exige ("Otro").
+ * Debe coincidir con el CHECK tickets_problem_area_valid (migración 020).
+ */
+export const PROBLEM_AREAS = [
+  { name: 'Motor', hint: 'No enciende, ruidos, pierde potencia, sobrecalentamiento' },
+  { name: 'Sistema eléctrico', hint: 'Batería, luces, arranque, tablero' },
+  { name: 'Frenos', hint: 'Balatas, discos, líquido, ABS' },
+  { name: 'Suspensión y dirección', hint: 'Amortiguadores, horquilla, manubrio' },
+  { name: 'Transmisión', hint: 'Embrague, cadena, caja de velocidades' },
+  { name: 'Combustible y escape', hint: 'Carburación, inyección, fugas, escape' },
+  { name: 'Llantas y rines', hint: 'Ponchaduras, desgaste, rines dañados' },
+  { name: 'Carrocería y accesorios', hint: 'Plásticos, espejos, asiento, accesorios' },
+  { name: 'Otro', hint: 'Descríbelo en el campo de detalle' },
+] as const;
+
+export type ProblemArea = (typeof PROBLEM_AREAS)[number]['name'];
+
+export const PROBLEM_AREA_NAMES = PROBLEM_AREAS.map((a) => a.name) as [ProblemArea, ...ProblemArea[]];
+
+export const PROBLEM_AREA_DETAIL_MAX = 200;
+
+export interface TicketCategory {
+  id: number;
+  name: string;
+  /** Las inactivas ya no se ofrecen, pero se devuelven para mostrar el nombre en tickets viejos. */
+  active: boolean;
+  /** true en "Otro": el ticket debe indicar el sistema afectado. */
+  requiresProblemArea: boolean;
+}
+
 export interface Ticket {
   id: number;
   title: string;
   description: string;
   categoryId: number;
+  /** Sistema afectado; solo cuando la categoría lo exige. */
+  problemArea?: ProblemArea | null;
+  /** Descripción libre cuando problemArea es "Otro". */
+  problemAreaDetail?: string | null;
   priorityId: number | null;
   status: TicketStatus;
   createdBy: number;
