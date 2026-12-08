@@ -52,7 +52,9 @@ export const PERMISSIONS = {
   REPORTS_READ_GLOBAL: 'reports:read:global',
   
   // Inventory
-  INVENTORY_READ: 'inventory:read', 
+  INVENTORY_READ: 'inventory:read',
+  // Contrato v2.0: altas en Inventario (refacciones, proveedores; después motos y dueños).
+  INVENTORY_WRITE: 'inventory:write',
 
   // Audit
   AUDIT_READ: 'audit:read',

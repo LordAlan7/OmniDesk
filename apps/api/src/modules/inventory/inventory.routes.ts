@@ -1,13 +1,16 @@
-import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
+import { Router, type Request } from 'express';
 import { z } from 'zod';
+import { recordAudit } from '../audit';
 import { PERMISSIONS, requirePermission } from '../../shared/authorization';
 import { Errors } from '../../shared/errors';
 import { ok } from '../../shared/http';
-import { authenticate } from '../../shared/security/guards';
+import { authenticate, currentUser } from '../../shared/security/guards';
 import { getInventoryProvider } from './index';
+import { productIntakeInputSchema, supplierInputSchema } from './inventory.schemas';
 
 /**
- * Rutas de solo lectura del inventario (contrato v1.0, §3).
+ * Rutas del inventario (contrato v2.0): lecturas §3 y altas §3.2.
  * Autenticación por sesión + permiso INVENTORY_READ. La credencial de
  * dispositivo nunca sale del backend: la usa el proveedor, no estas rutas.
  */
@@ -182,6 +185,116 @@ inventoryRouter.get(
   async (req, res, next) => {
     try {
       ok(res, await inventory.getVehicleModelById(pathParam(req.params.id, 'id')));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+// ── Contrato v2.0: catálogos para los formularios de alta ─────────────────
+
+const supplierQuerySchema = z.object({ q: z.string().trim().max(80).optional() });
+
+inventoryRouter.get(
+  '/inventory/suppliers',
+  authenticate,
+  requirePermission(PERMISSIONS.INVENTORY_READ),
+  async (req, res, next) => {
+    try {
+      const { q } = supplierQuerySchema.parse(req.query);
+      ok(res, await inventory.listSuppliers(q));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+inventoryRouter.get(
+  '/inventory/product-categories',
+  authenticate,
+  requirePermission(PERMISSIONS.INVENTORY_READ),
+  async (_req, res, next) => {
+    try {
+      ok(res, await inventory.listProductCategories());
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+inventoryRouter.get(
+  '/inventory/locations',
+  authenticate,
+  requirePermission(PERMISSIONS.INVENTORY_READ),
+  async (_req, res, next) => {
+    try {
+      ok(res, await inventory.listLocations());
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+// ── Contrato v2.0: altas (§3.2, §7) ───────────────────────────────────────
+
+/**
+ * §7: cada alta lleva Idempotency-Key. El navegador manda la suya (UUID) para que un
+ * reintento tras un corte no duplique; si no la manda, se genera una. Se antepone el
+ * usuario para que dos personas nunca compartan llave.
+ */
+function idempotencyKey(req: Request, userId: number): string {
+  const header = req.get('Idempotency-Key');
+  if (header !== undefined && !z.uuid().safeParse(header).success) {
+    throw Errors.validation([{ field: 'Idempotency-Key', message: 'La llave de idempotencia debe ser un UUID.' }]);
+  }
+  return `omnidesk-${userId}-${header ?? randomUUID()}`;
+}
+
+inventoryRouter.post(
+  '/inventory/suppliers',
+  authenticate,
+  requirePermission(PERMISSIONS.INVENTORY_WRITE),
+  async (req, res, next) => {
+    try {
+      const user = currentUser(req);
+      const input = supplierInputSchema.parse(req.body);
+      const supplier = await inventory.createSupplier(input, idempotencyKey(req, user.id));
+      recordAudit({
+        action: 'inventory.supplier_created',
+        entity: 'inventory_supplier',
+        actorId: user.id,
+        metadata: { inventoryId: supplier.id, name: supplier.name },
+      });
+      ok(res, supplier, 201);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+inventoryRouter.post(
+  '/inventory/products',
+  authenticate,
+  requirePermission(PERMISSIONS.INVENTORY_WRITE),
+  async (req, res, next) => {
+    try {
+      const user = currentUser(req);
+      const input = productIntakeInputSchema.parse(req.body);
+      const product = await inventory.createProduct(input, idempotencyKey(req, user.id));
+      // Precio y costo no van a la bitácora (dato comercial).
+      recordAudit({
+        action: 'inventory.product_created',
+        entity: 'inventory_product',
+        actorId: user.id,
+        metadata: {
+          inventoryId: product.id,
+          sku: product.sku,
+          name: product.name,
+          initialQuantity: input.initialStock?.quantity ?? 0,
+          supplierId: input.supplierId ?? null,
+          compatibleModels: product.compatibleModelIds.length,
+        },
+      });
+      ok(res, product, 201);
     } catch (error) {
       next(error);
     }

@@ -6,7 +6,12 @@ import { CircuitBreaker, CircuitOpenError } from './circuit-breaker';
 import { InventoryErrors, mapInventoryStatus } from './inventory-errors';
 import {
   compatibleListSchema,
+  createdProductSchema,
   eventListSchema,
+  locationListSchema,
+  productCategoryListSchema,
+  supplierListSchema,
+  supplierSchema,
   productFiltersSchema,
   productListSchema,
   productSchema,
@@ -21,7 +26,13 @@ import {
 import {
   computeStockLevel,
   type InventoryCompatibleProduct,
+  type InventoryCreatedProduct,
   type InventoryListMeta,
+  type InventoryLocation,
+  type InventoryProductCategory,
+  type InventoryProductIntakeInput,
+  type InventorySupplier,
+  type InventorySupplierInput,
   type InventoryProduct,
   type InventoryProductFilters,
   type InventoryProvider,
@@ -39,6 +50,7 @@ type CacheKind = 'models' | 'compat' | 'entity';
  * nunca la URL real (lleva el VIN), la credencial ni el cuerpo.
  */
 function logCall(
+  method: string,
   route: string,
   attempt: number,
   outcome: number | 'network',
@@ -54,8 +66,8 @@ function logCall(
     requestId: currentCorrelationId() ?? 'req-no-context',
     ...(errorName ? { error: errorName } : {}),
   };
-  if (typeof outcome === 'number' && outcome < 400) console.info('[inventory] GET', fields);
-  else console.warn('[inventory] GET', fields);
+  if (typeof outcome === 'number' && outcome < 400) console.info(`[inventory] ${method}`, fields);
+  else console.warn(`[inventory] ${method}`, fields);
 }
 
 /** Paso 13: ruta sin VIN, códigos, IDs ni query, segura para mensajes de error y logs. */
@@ -71,12 +83,17 @@ function extractMessage(body: unknown): string | undefined {
   if (body && typeof body === 'object' && 'message' in body) {
     const message = (body as { message?: unknown }).message;
     if (typeof message === 'string') return message;
+    // ValidationPipe de Nest devuelve una lista de mensajes.
+    if (Array.isArray(message)) {
+      const text = message.filter((m) => typeof m === 'string').join('; ');
+      return text ? text.slice(0, 300) : undefined;
+    }
   }
   return undefined;
 }
 
 /**
- * Adaptador HTTP de la API de Inventario (contrato v1.0).
+ * Adaptador HTTP de la API de Inventario (contrato v2.0).
  * §9: timeout por petición, 1 reintento en GET ante red/5xx (el 429 no se reintenta),
  * circuit breaker y caché TTL por tipo de dato (el stock nunca se cachea).
  */
@@ -104,8 +121,24 @@ export class HttpInventoryProvider implements InventoryProvider {
     this.cache.set(`${kind}:${key}`, { value, expiresAt: Date.now() + ttlS * 1000 });
   }
 
-  /** GET con headers §7, timeout, reintento (red/5xx/429) y circuit breaker. */
-  private async getJson(path: string): Promise<unknown> {
+  /** GET con headers §7, timeout, reintento (red/5xx, nunca 429) y circuit breaker. */
+  private getJson(path: string): Promise<unknown> {
+    return this.request('GET', path);
+  }
+
+  /**
+   * v2.0: POST de alta. Nunca se reintenta (un timeout puede haber guardado el dato);
+   * la Idempotency-Key permite que el usuario reenvíe sin duplicar.
+   */
+  private postJson(path: string, body: unknown, idempotencyKey: string): Promise<unknown> {
+    return this.request('POST', path, { body, idempotencyKey });
+  }
+
+  private async request(
+    method: 'GET' | 'POST',
+    path: string,
+    write?: { body: unknown; idempotencyKey: string },
+  ): Promise<unknown> {
     try {
       this.breaker.ensureAvailable();
     } catch (error) {
@@ -114,28 +147,34 @@ export class HttpInventoryProvider implements InventoryProvider {
     }
 
     const url = `${env.inventoryApiUrl}${path}`;
-    const maxAttempts = 1 + Math.max(0, env.inventoryMaxRetries);
+    const maxAttempts = method === 'GET' ? 1 + Math.max(0, env.inventoryMaxRetries) : 1;
     let lastError: AppError = InventoryErrors.unavailable();
 
     const label = routeLabel(path);
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       const startedAt = Date.now();
       try {
+        const headers: Record<string, string> = {
+          // §2: la credencial vive solo aquí, en el backend (nunca en el navegador).
+          Authorization: `Device ${env.inventoryApiCredential}`,
+          Accept: 'application/json',
+          'X-Request-Id': currentCorrelationId() ?? 'req-no-context',
+          'X-Caller': 'support-backend',
+        };
+        if (write) {
+          headers['Content-Type'] = 'application/json';
+          headers['Idempotency-Key'] = write.idempotencyKey;
+        }
         const response = await fetch(url, {
-          method: 'GET',
-          headers: {
-            // §2: la credencial vive solo aquí, en el backend (nunca en el navegador).
-            Authorization: `Device ${env.inventoryApiCredential}`,
-            Accept: 'application/json',
-            'X-Request-Id': currentCorrelationId() ?? 'req-no-context',
-            'X-Caller': 'support-backend',
-          },
+          method,
+          headers,
+          ...(write ? { body: JSON.stringify(write.body) } : {}),
           signal: AbortSignal.timeout(env.inventoryTimeoutMs),
           // Paso 13: inventario no debe redirigir; si lo hace, algo está mal y no se sigue.
           redirect: 'error',
         });
 
-        logCall(label, attempt, response.status, Date.now() - startedAt);
+        logCall(method, label, attempt, response.status, Date.now() - startedAt);
         if (response.status === 429) throw mapInventoryStatus(429); // §9: no se reintenta
         if (response.status >= 500) {
           lastError = mapInventoryStatus(response.status);
@@ -158,6 +197,7 @@ export class HttpInventoryProvider implements InventoryProvider {
       } catch (error) {
         if (error instanceof AppError) throw error; // ya mapeado (4xx / mismatch)
         logCall(
+          method,
           label,
           attempt,
           'network',
@@ -355,5 +395,75 @@ export class HttpInventoryProvider implements InventoryProvider {
     );
     this.cacheSet('models', key, model, env.inventoryCacheModelsTtlS);
     return model;
+  }
+
+  // ── Contrato v2.0: catálogos para formularios y altas ──────────────────
+
+  async listSuppliers(search?: string): Promise<InventorySupplier[]> {
+    const q = search?.trim();
+    const key = `suppliers:${q ?? ''}`;
+    const cached = this.cacheGet<InventorySupplier[]>('entity', key);
+    if (cached) return cached;
+    const suffix = q ? `?q=${encodeURIComponent(q)}` : '';
+    const suppliers = this.parse(supplierListSchema, await this.getJson(`/suppliers${suffix}`), 'suppliers');
+    this.cacheSet('entity', key, suppliers, env.inventoryCacheEntityTtlS);
+    return suppliers;
+  }
+
+  async createSupplier(input: InventorySupplierInput, idempotencyKey: string): Promise<InventorySupplier> {
+    const supplier = this.parse(
+      supplierSchema,
+      await this.postJson('/suppliers', input, idempotencyKey),
+      'POST suppliers',
+    );
+    this.invalidate('entity', 'suppliers:');
+    return supplier;
+  }
+
+  async listProductCategories(): Promise<InventoryProductCategory[]> {
+    const cached = this.cacheGet<InventoryProductCategory[]>('models', 'categories');
+    if (cached) return cached;
+    const rows = this.parse(productCategoryListSchema, await this.getJson('/categories'), 'categories');
+    const categories = rows
+      .filter((c) => !c.status || c.status === 'ACTIVE')
+      .map(({ id, name }) => ({ id, name }));
+    this.cacheSet('models', 'categories', categories, env.inventoryCacheModelsTtlS);
+    return categories;
+  }
+
+  async listLocations(): Promise<InventoryLocation[]> {
+    const cached = this.cacheGet<InventoryLocation[]>('models', 'locations');
+    if (cached) return cached;
+    const rows = this.parse(locationListSchema, await this.getJson('/locations'), 'locations');
+    const locations = rows
+      .filter((l) => !l.status || l.status === 'ACTIVE')
+      .map(({ id, name, code, type }) => ({ id, name, code, type }));
+    this.cacheSet('models', 'locations', locations, env.inventoryCacheModelsTtlS);
+    return locations;
+  }
+
+  async createProduct(
+    input: InventoryProductIntakeInput,
+    idempotencyKey: string,
+  ): Promise<InventoryCreatedProduct> {
+    const body = this.parse(
+      createdProductSchema,
+      await this.postJson('/products/intake', input, idempotencyKey),
+      'POST products/intake',
+    );
+    // La refacción nueva puede aparecer en las listas de compatibles ya cacheadas.
+    this.invalidate('compat', '');
+    const { stock, compatibleModels, ...product } = body;
+    return {
+      ...product,
+      stockTotal: stock.reduce((sum, s) => sum + s.quantity, 0),
+      compatibleModelIds: compatibleModels.map((m) => m.modelId),
+    };
+  }
+
+  private invalidate(kind: CacheKind, prefix: string): void {
+    for (const key of this.cache.keys()) {
+      if (key.startsWith(`${kind}:${prefix}`)) this.cache.delete(key);
+    }
   }
 }

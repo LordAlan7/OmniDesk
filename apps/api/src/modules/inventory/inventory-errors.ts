@@ -13,6 +13,9 @@ export const InventoryErrors = {
     ),
   notFound: (what = 'El recurso') =>
     new AppError(404, 'INVENTORY_NOT_FOUND', `${what} no existe en inventario.`),
+  /** v2.0: el alta choca con un dato existente (SKU, código, VIN o proveedor repetido). */
+  conflict: (message = 'El dato ya existe en inventario.') =>
+    new AppError(409, 'INVENTORY_CONFLICT', message),
   rateLimited: () =>
     new AppError(
       503,
@@ -34,6 +37,7 @@ export function mapInventoryStatus(status: number, message?: string): AppError {
   if (status === 400) return InventoryErrors.badRequest(message);
   if (status === 401 || status === 403) return InventoryErrors.authFailed();
   if (status === 404) return InventoryErrors.notFound();
+  if (status === 409) return InventoryErrors.conflict(message);
   if (status === 429) return InventoryErrors.rateLimited();
   return InventoryErrors.unavailable();
 }

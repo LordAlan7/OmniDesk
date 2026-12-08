@@ -128,3 +128,89 @@ export const vehicleModelSchema = z.object({
 });
 
 export const vehicleModelListSchema = z.array(vehicleModelSchema);
+// ──────────────────────────────────────────────────────────────────────────
+// Contrato v2.0: catálogos para los formularios y altas
+// ──────────────────────────────────────────────────────────────────────────
+
+export const supplierSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1),
+  contactName: z.string().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  status: z.string(),
+});
+
+export const supplierListSchema = z.array(supplierSchema);
+
+export const productCategoryListSchema = z.array(
+  z.object({ id: z.uuid(), name: z.string().min(1), status: z.string().optional() }),
+);
+
+export const locationListSchema = z.array(
+  z.object({
+    id: z.uuid(),
+    name: z.string().min(1),
+    code: z.string(),
+    type: z.string(),
+    status: z.string().optional(),
+  }),
+);
+
+/** Respuesta de POST /products/intake (strip: price y cost no pasan). */
+export const createdProductSchema = productSchema.extend({
+  supplier: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  stock: z.array(z.object({ quantity: z.number().int() })),
+  compatibleModels: z.array(z.object({ modelId: z.uuid() })),
+});
+
+const optionalText = (max: number) => z.string().trim().min(1).max(max).optional();
+const money = z
+  .number()
+  .min(0, 'No puede ser negativo.')
+  .max(10_000_000)
+  // Tolerancia por punto flotante: 19.99 * 100 = 1998.9999999999998.
+  .refine((n) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6, 'Máximo dos decimales.');
+const phoneSchema = z
+  .string()
+  .trim()
+  .regex(/^[0-9+()\s-]{7,20}$/, 'El teléfono solo admite dígitos, espacios y + ( ) -, de 7 a 20 caracteres.');
+
+/** Entrada de POST /inventory/suppliers (mismas reglas que Inventario). */
+export const supplierInputSchema = z
+  .object({
+    name: z.string().trim().min(2, 'El nombre debe tener al menos 2 caracteres.').max(120),
+    contactName: optionalText(120),
+    phone: phoneSchema.optional(),
+    email: z.email('El correo no es válido.').max(160).optional(),
+  })
+  .strict();
+
+/** Entrada de POST /inventory/products (alta de refacción, contrato v2.0 W4). */
+export const productIntakeInputSchema = z
+  .object({
+    sku: z.string().trim().min(1, 'El código (SKU) es obligatorio.').max(60),
+    name: z.string().trim().min(2, 'El nombre debe tener al menos 2 caracteres.').max(120),
+    categoryId: z.uuid('Selecciona el tipo de refacción.'),
+    brand: optionalText(80),
+    partNumber: optionalText(80),
+    description: optionalText(1000),
+    supplierId: z.uuid().optional(),
+    price: money.optional(),
+    cost: money.optional(),
+    minStock: z.number().int().min(0).max(100_000).optional(),
+    warrantyMonths: z.number().int().min(0).max(120).optional(),
+    codes: z
+      .array(z.object({ value: z.string().trim().min(1).max(80), isPrimary: z.boolean().optional() }).strict())
+      .max(10)
+      .optional(),
+    modelIds: z.array(z.uuid()).max(100).optional(),
+    initialStock: z
+      .object({
+        quantity: z.number().int().min(0, 'La cantidad no puede ser negativa.').max(100_000),
+        locationId: z.uuid().optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();

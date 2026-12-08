@@ -151,6 +151,10 @@ export const AUDIT_EVENTS = {
     'Una persona revisó una versión de cotización.',
     { valuesInAudit: false },
   ),
+  // Contrato de inventario v2.0: altas que Soporte hace en la API de Inventario.
+  // El id de Inventario es un UUID: va en metadata.inventoryId (entity_id es numérico).
+  'inventory.product_created': event('inventory_product', 'inventory', 'Se dio de alta una refacción en Inventario.'),
+  'inventory.supplier_created': event('inventory_supplier', 'inventory', 'Se dio de alta un proveedor en Inventario.'),
 } as const satisfies Record<string, AuditEventDefinition>;
 
 export type AuditAction = keyof typeof AUDIT_EVENTS;

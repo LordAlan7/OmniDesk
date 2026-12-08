@@ -1,10 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import { Errors } from '../../shared/errors';
 import { InventoryErrors } from './inventory-errors';
 import { uuidSchema, vinSchema } from './inventory.schemas';
 import {
   computeStockLevel,
   type InventoryCompatibleProduct,
+  type InventoryCreatedProduct,
   type InventoryListMeta,
+  type InventoryLocation,
+  type InventoryProductCategory,
+  type InventoryProductIntakeInput,
+  type InventorySupplier,
+  type InventorySupplierInput,
   type InventoryProduct,
   type InventoryProductFilters,
   type InventoryProvider,
@@ -123,6 +130,13 @@ const warrantyByVehicle: Record<string, InventoryWarranty> = {
     openClaims: 0,
   },
 };
+
+const suppliers: InventorySupplier[] = [
+  { id: '66666666-6666-4666-8666-666666666666', name: 'Refacciones del Centro', contactName: 'Laura Gómez', phone: '3312345678', email: null, status: 'ACTIVE' },
+];
+
+/** Respuestas ya dadas por Idempotency-Key, como hace Inventario. */
+const idempotent = new Map<string, unknown>();
 
 function invalid(field: string): never {
   throw Errors.validation([{ field, message: `Campo inválido: ${field}.` }]);
@@ -244,5 +258,95 @@ export class MockInventoryProvider implements InventoryProvider {
       stockTotal,
       stockLevel: computeStockLevel(stockTotal, MOCK_LOW_STOCK_THRESHOLD),
     };
+  }
+
+  // ── Contrato v2.0 ───────────────────────────────────────────────────────
+
+  async listSuppliers(search?: string): Promise<InventorySupplier[]> {
+    const q = search?.trim().toLowerCase();
+    return suppliers
+      .filter((s) => s.status === 'ACTIVE' && (!q || s.name.toLowerCase().includes(q)))
+      .map((s) => ({ ...s }));
+  }
+
+  async createSupplier(input: InventorySupplierInput, idempotencyKey: string): Promise<InventorySupplier> {
+    const replay = idempotent.get(idempotencyKey);
+    if (replay) return { ...(replay as InventorySupplier) };
+    const name = input.name.trim();
+    if (suppliers.some((s) => s.name.toLowerCase() === name.toLowerCase())) {
+      throw InventoryErrors.conflict('Ya existe un proveedor con ese nombre.');
+    }
+    const supplier: InventorySupplier = {
+      id: randomUUID(),
+      name,
+      contactName: input.contactName ?? null,
+      phone: input.phone ?? null,
+      email: input.email ?? null,
+      status: 'ACTIVE',
+    };
+    suppliers.push(supplier);
+    idempotent.set(idempotencyKey, supplier);
+    return { ...supplier };
+  }
+
+  async listProductCategories(): Promise<InventoryProductCategory[]> {
+    const byId = new Map<string, InventoryProductCategory>();
+    for (const row of productRows) {
+      if (row.product.category) byId.set(row.product.category.id, { ...row.product.category });
+    }
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  }
+
+  async listLocations(): Promise<InventoryLocation[]> {
+    return [{ ...LOC_MAIN }, { ...LOC_TALLER }];
+  }
+
+  async createProduct(
+    input: InventoryProductIntakeInput,
+    idempotencyKey: string,
+  ): Promise<InventoryCreatedProduct> {
+    const replay = idempotent.get(idempotencyKey);
+    if (replay) return structuredClone(replay as InventoryCreatedProduct);
+
+    const sku = input.sku.trim();
+    if (productRows.some((r) => r.product.sku.toLowerCase() === sku.toLowerCase())) {
+      throw InventoryErrors.conflict(`Ya existe una refacción con el SKU ${sku}.`);
+    }
+    const codeValues = input.codes?.length ? input.codes.map((c) => c.value.trim()) : [sku];
+    const taken = codeValues.find((v) => productRows.some((r) => r.product.codes.some((c) => c.value === v)));
+    if (taken) throw InventoryErrors.conflict(`El código ${taken} ya está asignado a otra refacción.`);
+
+    const category = (await this.listProductCategories()).find((c) => c.id === input.categoryId);
+    if (!category) invalid('categoryId');
+    const supplier = input.supplierId ? suppliers.find((s) => s.id === input.supplierId) : undefined;
+    if (input.supplierId && !supplier) invalid('supplierId');
+    const modelIds = [...new Set(input.modelIds ?? [])];
+    if (modelIds.some((id) => !models.some((m) => m.id === id))) invalid('modelIds');
+    const quantity = input.initialStock?.quantity ?? 0;
+    const locationId = input.initialStock?.locationId ?? LOC_MAIN.id;
+    if (![LOC_MAIN.id, LOC_TALLER.id].includes(locationId)) invalid('initialStock.locationId');
+
+    const product: InventoryProduct = {
+      id: randomUUID(),
+      sku,
+      name: input.name.trim(),
+      brand: input.brand?.trim() || null,
+      category,
+      status: 'ACTIVE',
+      codes: codeValues.map((value, i) => ({ value, format: null, kind: i === 0 ? 'PRIMARY' : 'ALTERNATE' })),
+    };
+    productRows.push({
+      product,
+      stock: quantity > 0 ? [{ locationId, quantity }] : [],
+      compatibleModelIds: modelIds,
+    });
+    const created: InventoryCreatedProduct = {
+      ...product,
+      supplier: supplier ? { id: supplier.id, name: supplier.name } : null,
+      stockTotal: quantity,
+      compatibleModelIds: modelIds,
+    };
+    idempotent.set(idempotencyKey, created);
+    return structuredClone(created);
   }
 }

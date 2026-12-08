@@ -21,7 +21,8 @@ const ALLOWED: Record<string, string[]> = {
   // inyectados (ai.ports.ts + app.ts). Su única dependencia de módulo es audit.
   ai: ['audit'],
   reports: ['tickets'],
-  inventory: [],
+  // Contrato v2.0: las altas en Inventario se auditan.
+  inventory: ['audit'],
 };
 
 const modules = fs

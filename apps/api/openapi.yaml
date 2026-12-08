@@ -22,7 +22,7 @@ tags:
   - name: Sesión
   - name: Tickets
   - name: Inventario
-    description: Fachada de solo lectura sobre la API de Inventario (servicio independiente).
+    description: Fachada sobre la API de Inventario (servicio independiente). Lecturas y, desde el contrato v2.0, altas de refacciones y proveedores.
   - name: Asistente IA
 security:
   - bearerAuth: []
@@ -378,6 +378,57 @@ paths:
                       totalPages: { type: integer }
         '400': { $ref: '#/components/responses/InventoryError' }
         '503': { $ref: '#/components/responses/InventoryError' }
+    post:
+      tags: [Inventario]
+      summary: Alta de refacción en Inventario (requiere inventory:write)
+      description: |
+        Crea producto, códigos, compatibilidad y existencia inicial en una sola transacción de Inventario.
+        Nunca se reintenta automáticamente; reenviar con la misma Idempotency-Key no duplica.
+        Precio y costo se envían pero no se devuelven.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sku, name, categoryId]
+              additionalProperties: false
+              properties:
+                sku: { type: string, maxLength: 60 }
+                name: { type: string, minLength: 2, maxLength: 120 }
+                categoryId: { type: string, format: uuid }
+                brand: { type: string, maxLength: 80 }
+                partNumber: { type: string, maxLength: 80 }
+                description: { type: string, maxLength: 1000 }
+                supplierId: { type: string, format: uuid }
+                price: { type: number, minimum: 0, multipleOf: 0.01 }
+                cost: { type: number, minimum: 0, multipleOf: 0.01 }
+                minStock: { type: integer, minimum: 0 }
+                warrantyMonths: { type: integer, minimum: 0, maximum: 120 }
+                codes:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [value]
+                    properties:
+                      value: { type: string, maxLength: 80 }
+                      isPrimary: { type: boolean }
+                modelIds: { type: array, maxItems: 100, items: { type: string, format: uuid } }
+                initialStock:
+                  type: object
+                  required: [quantity]
+                  properties:
+                    quantity: { type: integer, minimum: 0, maximum: 100000 }
+                    locationId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Refacción creada (sin precio ni costo)
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
 
   /inventory/products/by-code/{value}:
     get:
@@ -465,6 +516,97 @@ paths:
         '404': { $ref: '#/components/responses/InventoryError' }
         '503': { $ref: '#/components/responses/InventoryError' }
 
+  /inventory/suppliers:
+    get:
+      tags: [Inventario]
+      summary: Proveedores activos (contrato v2.0)
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 80 }, description: Búsqueda por nombre }
+      responses:
+        '200':
+          description: Proveedores
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Supplier' } }
+        '503': { $ref: '#/components/responses/InventoryError' }
+    post:
+      tags: [Inventario]
+      summary: Alta de proveedor en Inventario (requiere inventory:write)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+                contactName: { type: string, maxLength: 120 }
+                phone: { type: string }
+                email: { type: string, format: email }
+      responses:
+        '201':
+          description: Proveedor creado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Supplier' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/InventoryError' }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/product-categories:
+    get:
+      tags: [Inventario]
+      summary: Tipos de refacción activos (contrato v2.0)
+      responses:
+        '200':
+          description: Tipos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
+  /inventory/locations:
+    get:
+      tags: [Inventario]
+      summary: Ubicaciones activas (contrato v2.0)
+      responses:
+        '200':
+          description: Ubicaciones
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        code: { type: string }
+                        type: { type: string }
+        '503': { $ref: '#/components/responses/InventoryError' }
+
   /ai/ask:
     post:
       tags: [Asistente IA]
@@ -499,6 +641,12 @@ components:
       bearerFormat: JWT
 
   parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: UUID. Reenviar con la misma llave no duplica el alta; si falta, el servidor genera una.
+      schema: { type: string, format: uuid }
     TicketId:
       name: id
       in: path
@@ -754,6 +902,15 @@ components:
               quantity: { type: integer }
               level: { type: string, enum: [AVAILABLE, LOW, OUT] }
 
+    Supplier:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        contactName: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        status: { type: string }
     VehicleModel:
       type: object
       properties:

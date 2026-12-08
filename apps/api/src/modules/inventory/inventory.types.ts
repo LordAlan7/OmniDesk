@@ -1,5 +1,5 @@
 /**
- * Módulo Inventory — adaptador de la API de Inventario (contrato v1.0).
+ * Módulo Inventory — adaptador de la API de Inventario (contrato v2.0).
  * Dependencias permitidas: ninguna (solo shared/ y config/env).
  * API pública: otros módulos SOLO deben importar desde index.ts.
  */
@@ -98,6 +98,55 @@ export interface InventoryProductFilters {
   limit?: number;
 }
 
+// ── Contrato v2.0: altas ─────────────────────────────────────────────────
+
+export interface InventorySupplier {
+  id: string;
+  name: string;
+  contactName: string | null;
+  phone: string | null;
+  email: string | null;
+  status: string;
+}
+
+export interface InventoryProductCategory {
+  id: string;
+  name: string;
+}
+
+export interface InventorySupplierInput {
+  name: string;
+  contactName?: string;
+  phone?: string;
+  email?: string;
+}
+
+/** Alta de refacción en un paso (POST /products/intake de Inventario). */
+export interface InventoryProductIntakeInput {
+  sku: string;
+  name: string;
+  categoryId: string;
+  brand?: string;
+  partNumber?: string;
+  description?: string;
+  supplierId?: string;
+  /** Precio y costo se envían, pero no se devuelven en las lecturas (§4). */
+  price?: number;
+  cost?: number;
+  minStock?: number;
+  warrantyMonths?: number;
+  codes?: { value: string; isPrimary?: boolean }[];
+  modelIds?: string[];
+  initialStock?: { quantity: number; locationId?: string };
+}
+
+/** Refacción recién creada: campos del contrato + proveedor, existencia y compatibilidad. */
+export interface InventoryCreatedProduct extends InventoryProduct {
+  supplier: { id: string; name: string } | null;
+  stockTotal: number;
+  compatibleModelIds: string[];
+}
+
 /**
  * Contrato del proveedor de inventario (mismo patrón que AIProvider):
  * el resto del sistema depende SOLO de esta interfaz.
@@ -116,6 +165,16 @@ export interface InventoryProvider {
   getProductStock(id: string): Promise<InventoryStock>;
   listVehicleModels(): Promise<InventoryVehicleModel[]>;
   getVehicleModelById(id: string): Promise<InventoryVehicleModel>;
+
+  // Contrato v2.0. Las escrituras nunca se reintentan y llevan una clave de idempotencia.
+  listSuppliers(search?: string): Promise<InventorySupplier[]>;
+  createSupplier(input: InventorySupplierInput, idempotencyKey: string): Promise<InventorySupplier>;
+  listProductCategories(): Promise<InventoryProductCategory[]>;
+  listLocations(): Promise<InventoryLocation[]>;
+  createProduct(
+    input: InventoryProductIntakeInput,
+    idempotencyKey: string,
+  ): Promise<InventoryCreatedProduct>;
 }
 
 /** §4: `level` lo calcula el adaptador (umbral INVENTORY_LOW_STOCK_THRESHOLD). */

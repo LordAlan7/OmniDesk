@@ -10,6 +10,11 @@ import type { InventoryProvider } from './inventory.types';
 
 export type {
   InventoryCompatibleProduct,
+  InventoryCreatedProduct,
+  InventoryProductCategory,
+  InventoryProductIntakeInput,
+  InventorySupplier,
+  InventorySupplierInput,
   InventoryListMeta,
   InventoryLocation,
   InventoryProduct,

@@ -153,3 +153,92 @@ export function listVehicleModels(): Promise<VehicleModel[]> {
 export function getVehicleModel(id: string): Promise<VehicleModel> {
   return api<VehicleModel>(`/inventory/vehicle-models/${id}`)
 }
+// ── Contrato v2.0: altas de refacciones ────────────────────────────────────
+
+/** §5 v2.0: permiso para dar de alta refacciones y proveedores (todos menos Employee). */
+export const INVENTORY_WRITE = 'inventory:write'
+
+export interface Supplier {
+  id: string
+  name: string
+  contactName: string | null
+  phone: string | null
+  email: string | null
+  status: string
+}
+
+export interface ProductCategory {
+  id: string
+  name: string
+}
+
+export interface InventoryLocation {
+  id: string
+  name: string
+  code?: string
+  type?: string
+}
+
+export interface SupplierInput {
+  name: string
+  contactName?: string
+  phone?: string
+  email?: string
+}
+
+export interface ProductIntakeInput {
+  sku: string
+  name: string
+  categoryId: string
+  brand?: string
+  partNumber?: string
+  description?: string
+  supplierId?: string
+  price?: number
+  cost?: number
+  minStock?: number
+  warrantyMonths?: number
+  codes?: { value: string }[]
+  modelIds?: string[]
+  initialStock?: { quantity: number; locationId?: string }
+}
+
+/** Refacción recién creada (sin precio ni costo: nunca se devuelven). */
+export interface CreatedProduct extends Product {
+  supplier: { id: string; name: string } | null
+  stockTotal: number
+  compatibleModelIds: string[]
+}
+
+export function listSuppliers(search?: string): Promise<Supplier[]> {
+  const q = search?.trim()
+  return api<Supplier[]>(`/inventory/suppliers${q ? `?q=${encodeURIComponent(q)}` : ''}`)
+}
+
+export function listProductCategories(): Promise<ProductCategory[]> {
+  return api<ProductCategory[]>('/inventory/product-categories')
+}
+
+export function listLocations(): Promise<InventoryLocation[]> {
+  return api<InventoryLocation[]>('/inventory/locations')
+}
+
+/**
+ * §7: la Idempotency-Key la genera quien llama y la reutiliza si reintenta el mismo
+ * envío, así un corte de red no duplica el alta.
+ */
+export function createSupplier(input: SupplierInput, idempotencyKey: string): Promise<Supplier> {
+  return api<Supplier>('/inventory/suppliers', {
+    method: 'POST',
+    body: input,
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
+}
+
+export function createProduct(input: ProductIntakeInput, idempotencyKey: string): Promise<CreatedProduct> {
+  return api<CreatedProduct>('/inventory/products', {
+    method: 'POST',
+    body: input,
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
+}
